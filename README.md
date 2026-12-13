@@ -7,6 +7,7 @@ Ansible collection that deploys Home Assistant Container with Docker Compose.
 | Role | Purpose |
 | --- | --- |
 | jacobpevans.home_assistant.home_assistant | Deploys Home Assistant Container with Docker Compose. |
+| jacobpevans.home_assistant.matter_server | Deploys the Matter Server with Docker Compose. |
 
 ## Install
 

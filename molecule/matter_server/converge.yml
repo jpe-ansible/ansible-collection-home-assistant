@@ -1,0 +1,20 @@
+---
+# Converge the matter_server role on one container. Docker Engine is
+# installed in prepare, so the Compose deploy, the container start and the
+# WebSocket port all run for real. prepare pre-placed a marker file in the
+# data directory; verify asserts it survives. A non-default log level is set
+# so the rendered command carries a value the defaults do not.
+#
+# No secrets: the scenario sets none, and the role reads none.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    matter_server_log_level: debug
+
+  tasks:
+    - name: Include matter_server role
+      ansible.builtin.include_role:
+        name: matter_server
