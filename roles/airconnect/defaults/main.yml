@@ -15,9 +15,11 @@ airconnect_config_dir: "{{ airconnect_base_dir }}/config"
 
 # --- Container -----------------------------------------------------------------
 airconnect_container_name: airconnect
-# The image is s6-based and runs as root. AirPlay and the mDNS/SSDP discovery
-# it depends on need the host network, so the template always pins
-# network_mode: "host"; it is not a variable.
+# The image is LinuxServer.io-based: s6 runs it as root, but the init
+# chowns the mounted /config directory to abc:abc (uid/gid 911) on every
+# start, which the directory task accounts for. AirPlay and the mDNS/SSDP
+# discovery it depends on need the host network, so the template always
+# pins network_mode: "host"; it is not a variable.
 
 # --- Services ------------------------------------------------------------------
 # The image runs aircast (Chromecast players) and airupnp (UPnP/DLNA and

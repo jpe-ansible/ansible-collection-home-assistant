@@ -14,8 +14,10 @@ The role renders a Docker Compose project under `airconnect_base_dir`
 - the pinned `1activegeek/airconnect` image, named by
   `airconnect_container_name`;
 - `network_mode: "host"`, which AirPlay and its mDNS/SSDP discovery require;
-- `airconnect_config_dir` bind-mounted at `/config`, created root-owned but
-  never overwritten — a `config.xml` you place there is preserved;
+- `airconnect_config_dir` bind-mounted at `/config`, owned by the container's
+  `abc` user (uid/gid 911, which the LinuxServer.io-based image's init sets on
+  every start) but never overwritten — a `config.xml` you place there is
+  preserved;
 - `restart: "unless-stopped"` so the bridge survives reboots.
 
 The image runs both players under s6. `AIRCAST_VAR` and `AIRUPNP_VAR` pass
