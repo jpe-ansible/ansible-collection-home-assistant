@@ -1,4 +1,22 @@
 ---
+- name: Check-mode converge the home_assistant role on the fresh host
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  vars:
+    # Documentation range, not a deployment value.
+    home_assistant_trusted_proxies:
+      - 192.0.2.0/24
+    home_assistant_extra_env:
+      HOME_ASSISTANT_VERIFY_SPECIAL: 'contains "double quote": colon'
+
+  tasks:
+    - name: Include home_assistant role
+      ansible.builtin.include_role:
+        name: home_assistant
+
 # Converge the home_assistant role on one container. Docker Engine is
 # installed in prepare, so the Compose deploy, the container start and the
 # web port all run for real. Trusted proxies are set to a documentation
