@@ -15,6 +15,10 @@
         and mosquitto_users | length > 0
         and (mosquitto_users | select('mapping') | list | length)
             == (mosquitto_users | length)
+        and (mosquitto_users | selectattr('name', 'defined') | list | length)
+            == (mosquitto_users | length)
+        and (mosquitto_users | selectattr('password', 'defined') | list | length)
+            == (mosquitto_users | length)
         and (mosquitto_users | map(attribute='name') | select('string')
              | reject('equalto', '') | list | length)
             == (mosquitto_users | length)
@@ -155,6 +159,8 @@
     owner: root
     group: root
     mode: "0600"
+  when:
+    - mosquitto_users_fingerprint_salt_stat.stat.exists or not ansible_check_mode
   no_log: true
 
 - name: Read the stored Mosquitto user fingerprint salt
@@ -197,6 +203,7 @@
     owner: root
     group: root
     mode: "0600"
+  when: mosquitto_users_fingerprint_stat.stat.exists
   no_log: true
 
 - name: Read the recorded Mosquitto user fingerprint

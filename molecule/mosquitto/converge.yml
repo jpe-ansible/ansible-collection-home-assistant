@@ -6,6 +6,24 @@
 #
 # No secrets: the scenario sets documentation-only passwords, and the role
 # reads none.
+- name: Check-mode converge the mosquitto role on the fresh host
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  vars:
+    mosquitto_users:
+      - name: molecule-publisher
+        password: molecule-publisher-doc-only
+      - name: molecule-subscriber
+        password: molecule-subscriber-doc-only
+
+  tasks:
+    - name: Include mosquitto role
+      ansible.builtin.include_role:
+        name: mosquitto
+
 - name: Converge
   hosts: all
   become: true
