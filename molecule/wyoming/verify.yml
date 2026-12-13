@@ -1,0 +1,91 @@
+---
+# Verify the rendered Compose project, both running containers, their restart
+# counts, and each published TCP port from inside the test container.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    wyoming_verify_base_dir: /opt/wyoming
+    wyoming_verify_whisper_container: wyoming-whisper
+    wyoming_verify_piper_container: wyoming-piper
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ wyoming_verify_base_dir }}/docker-compose.yml"
+      register: wyoming_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - wyoming_verify_compose_stat.stat.exists
+          - wyoming_verify_compose_stat.stat.mode == '0600'
+        fail_msg: docker-compose.yml missing or not root-only 0600
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ wyoming_verify_base_dir }}/docker-compose.yml"
+      register: wyoming_verify_compose_content
+
+    - name: Assert both Compose services use the expected pinned images and arguments
+      ansible.builtin.assert:
+        that:
+          - wyoming_verify_compose.services['wyoming-whisper'].image == 'rhasspy/wyoming-whisper:3.12.0'
+          - wyoming_verify_compose.services['wyoming-whisper'].command == ['--model', 'tiny-int8', '--language', 'en']
+          - wyoming_verify_compose.services['wyoming-whisper'].ports == ['127.0.0.1:10300:10300']
+          - wyoming_verify_compose.services['wyoming-whisper'].volumes == ['/opt/wyoming/whisper:/data']
+          - wyoming_verify_compose.services['wyoming-piper'].image == 'rhasspy/wyoming-piper:2.5.6'
+          - wyoming_verify_compose.services['wyoming-piper'].command == ['--voice', 'en_US-lessac-medium']
+          - wyoming_verify_compose.services['wyoming-piper'].ports == ['127.0.0.1:10200:10200']
+          - wyoming_verify_compose.services['wyoming-piper'].volumes == ['/opt/wyoming/piper:/data']
+        fail_msg: Compose is missing expected Wyoming service wiring
+      vars:
+        wyoming_verify_compose: >-
+          {{ wyoming_verify_compose_content.content | b64decode | from_yaml }}
+
+    - name: Wait for the Wyoming Whisper TCP port
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 10300
+        state: started
+        timeout: 5
+      register: wyoming_verify_whisper_port_result
+      retries: 60
+      delay: 0
+      until: wyoming_verify_whisper_port_result is succeeded
+      changed_when: false
+
+    - name: Wait for the Wyoming Piper TCP port
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 10200
+        state: started
+        timeout: 5
+      register: wyoming_verify_piper_port_result
+      retries: 60
+      delay: 0
+      until: wyoming_verify_piper_port_result is succeeded
+      changed_when: false
+
+    - name: Inspect the Wyoming Whisper container
+      community.docker.docker_container_info:
+        name: "{{ wyoming_verify_whisper_container }}"
+      register: wyoming_verify_whisper_info
+
+    - name: Inspect the Wyoming Piper container
+      community.docker.docker_container_info:
+        name: "{{ wyoming_verify_piper_container }}"
+      register: wyoming_verify_piper_info
+
+    - name: Assert both Wyoming containers are running without restarts
+      ansible.builtin.assert:
+        that:
+          - wyoming_verify_whisper_info.exists
+          - wyoming_verify_whisper_info.container.State.Running
+          - wyoming_verify_whisper_info.container.RestartCount | int == 0
+          - wyoming_verify_piper_info.exists
+          - wyoming_verify_piper_info.container.State.Running
+          - wyoming_verify_piper_info.container.RestartCount | int == 0
+        fail_msg: A Wyoming container is not running cleanly or has restarted
