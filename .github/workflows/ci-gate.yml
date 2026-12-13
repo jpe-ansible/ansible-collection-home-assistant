@@ -25,11 +25,14 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
       molecule: true
-      molecule_scenarios: '["home_assistant"]'
+      molecule_scenarios: '["home_assistant","music_assistant"]'
       molecule_scenario_filters: |
         home_assistant:
           - 'roles/home_assistant/**'
           - 'molecule/home_assistant/**'
+        music_assistant:
+          - 'roles/music_assistant/**'
+          - 'molecule/music_assistant/**'
 
   collection-ci:
     permissions:
