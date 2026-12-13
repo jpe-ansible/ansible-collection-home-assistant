@@ -24,7 +24,7 @@ services:
     volumes:
       - {{ home_assistant_config_dir }}:/config
     environment:
-      TZ: {{ home_assistant_timezone }}
+      TZ: {{ home_assistant_timezone | string | to_json }}
 {% for key, value in home_assistant_extra_env.items() %}
       {{ key }}: {{ value | string | to_json }}
 {% endfor %}
