@@ -7,6 +7,7 @@ Ansible collection that deploys Home Assistant Container with Docker Compose.
 | Role | Purpose |
 | --- | --- |
 | jacobpevans.home_assistant.home_assistant | Deploys Home Assistant Container with Docker Compose. |
+| [jacobpevans.home_assistant.mosquitto](roles/mosquitto/README.md) | Deploys Eclipse Mosquitto with Docker Compose. |
 
 ## Install
 
@@ -55,6 +56,7 @@ Every role variable is documented in the role's
 
 ```sh
 molecule test -s home_assistant
+molecule test -s mosquitto
 ```
 
 ## Licence
