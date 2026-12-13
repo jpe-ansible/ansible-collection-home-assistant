@@ -1,0 +1,34 @@
+# mosquitto
+
+Deploys Eclipse Mosquitto with Docker Compose. The role renders a Compose
+project under `mosquitto_base_dir`, bind-mounts the config, data and log
+directories, and applies it with `community.docker.docker_compose_v2`. It
+assumes a running Docker daemon on the target and does not install Docker
+itself.
+
+## Usage
+
+`mosquitto_users` is required. Supply a non-empty list of `{ name, password }`
+entries; the role renders them into a password file and hashes it inside the
+container with `mosquitto_passwd -U`, so no plaintext survives the run:
+
+```yaml
+- name: Deploy Mosquitto
+  ansible.builtin.import_role:
+    name: jacobpevans.home_assistant.mosquitto
+  vars:
+    mosquitto_users:
+      - name: example
+        password: "{{ vault_example_password }}"
+```
+
+The MQTT listener binds to `127.0.0.1:1883` by default, so only local clients
+on the same host can connect. Set `mosquitto_bind_address`, `mosquitto_port`
+or `mosquitto_network_mode` with `mosquitto_ports` to serve other clients.
+
+An optional TLS listener is off by default. See
+[docs/mosquitto.md](../../docs/mosquitto.md) for the TLS variables and the
+authentication model.
+
+Every role variable is documented in
+[meta/argument_specs.yml](meta/argument_specs.yml).

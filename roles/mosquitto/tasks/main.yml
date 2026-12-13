@@ -1,0 +1,178 @@
+---
+# Eclipse Mosquitto behind Docker Compose. The role assumes a running
+# Docker daemon on the target; it does not install or configure Docker.
+
+# mosquitto_passwd splits on ":", so a colon in a name or password would be
+# silently truncated. Check every entry before anything is rendered.
+- name: Check the shape of every Mosquitto user entry
+  ansible.builtin.set_fact:
+    mosquitto_users_valid: >-
+      {{ mosquitto_users_valid | default(true)
+         and item is mapping
+         and item.name is defined
+         and item.password is defined
+         and (item.name | string | length) > 0
+         and (item.password | string | length) > 0
+         and ':' not in (item.name | string)
+         and ':' not in (item.password | string) }}
+  loop: "{{ mosquitto_users }}"
+
+- name: Validate the Mosquitto users
+  ansible.builtin.assert:
+    that:
+      - mosquitto_users | length > 0
+      - mosquitto_users_valid | default(false) | bool
+    fail_msg: >-
+      mosquitto_users must be a non-empty list of { name, password } entries;
+      every entry needs both a name and a password, and neither may contain
+      ":".
+    quiet: true
+
+- name: Create Mosquitto directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ mosquitto_base_dir }}", mode: "0755" }
+    - { path: "{{ mosquitto_config_dir }}", mode: "0755" }
+    - { path: "{{ mosquitto_log_dir }}", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The container entrypoint re-owns the data directory to the broker's uid on
+# every start, so the role deliberately does not pin ownership here.
+- name: Create the Mosquitto data directory
+  ansible.builtin.file:
+    path: "{{ mosquitto_data_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Assert the Mosquitto TLS file variables are set
+  ansible.builtin.assert:
+    that:
+      - mosquitto_tls_ca | length > 0
+      - mosquitto_tls_cert | length > 0
+      - mosquitto_tls_key | length > 0
+    fail_msg: >-
+      mosquitto_tls_enabled requires mosquitto_tls_ca, mosquitto_tls_cert and
+      mosquitto_tls_key to name existing files.
+    quiet: true
+  when: mosquitto_tls_enabled
+
+- name: Stat the Mosquitto TLS files
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop:
+    - { path: "{{ mosquitto_tls_ca }}" }
+    - { path: "{{ mosquitto_tls_cert }}" }
+    - { path: "{{ mosquitto_tls_key }}" }
+  loop_control:
+    label: "{{ item.path }}"
+  register: mosquitto_tls_file_stats
+  when: mosquitto_tls_enabled
+
+# Docker would silently create directories for missing bind-mount sources,
+# so require the TLS files to exist before the Compose project is applied.
+- name: Assert the Mosquitto TLS files exist
+  ansible.builtin.assert:
+    that:
+      - mosquitto_tls_file_stats.results | selectattr('stat.exists') | list | length == 3
+      - mosquitto_tls_file_stats.results | selectattr('stat.isreg') | list | length == 3
+    fail_msg: >-
+      The files named by mosquitto_tls_ca, mosquitto_tls_cert and
+      mosquitto_tls_key must exist and be regular files.
+    quiet: true
+  when: mosquitto_tls_enabled
+
+# The broker configuration is mounted into the container, which Compose does
+# not watch, so changes restart the container.
+- name: Render the Mosquitto configuration
+  ansible.builtin.template:
+    src: mosquitto.conf.j2
+    dest: "{{ mosquitto_config_dir }}/mosquitto.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mosquitto
+
+# The users are rendered as plaintext only long enough to be hashed in place
+# inside the container: mosquitto_passwd -U rewrites the file with hashed
+# passwords and removes its own backup, so no plaintext survives the run. A
+# fingerprint of the user list keeps the block idempotent, because -U must
+# never run against a file that already holds hashes.
+- name: Stat the Mosquitto password file
+  ansible.builtin.stat:
+    path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+  register: mosquitto_passwd_file
+
+- name: Read the recorded Mosquitto user fingerprint
+  ansible.builtin.slurp:
+    src: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
+  register: mosquitto_users_fingerprint
+  failed_when: false
+  no_log: true
+
+- name: Work out whether the Mosquitto password file must be regenerated
+  ansible.builtin.set_fact:
+    mosquitto_passwd_stale: >-
+      {{ not mosquitto_passwd_file.stat.exists
+         or (mosquitto_users_fingerprint.content | default('') | b64decode | trim)
+            != (mosquitto_users | to_json | hash('sha256')) }}
+
+- name: Render the Mosquitto password file
+  ansible.builtin.template:
+    src: mosquitto.passwd.j2
+    dest: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+    owner: root
+    group: root
+    mode: "0600"
+  when: mosquitto_passwd_stale | bool
+  no_log: true
+
+- name: Hash the Mosquitto password file inside the container
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - --volume
+      - "{{ mosquitto_config_dir }}:/mosquitto/config"
+      - "{{ mosquitto_image }}:{{ mosquitto_version }}"
+      - mosquitto_passwd
+      - -U
+      - /mosquitto/config/mosquitto.passwd
+  when: mosquitto_passwd_stale | bool
+  no_log: true
+  changed_when: true
+  notify: Restart mosquitto
+
+- name: Record the Mosquitto user fingerprint
+  ansible.builtin.copy:
+    content: "{{ mosquitto_users | to_json | hash('sha256') }}"
+    dest: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
+    owner: root
+    group: root
+    mode: "0600"
+  when: mosquitto_passwd_stale | bool
+  no_log: true
+
+# The Compose file references the TLS key file when TLS is enabled, so it
+# stays root-only and the task output is hidden, as for the home_assistant
+# role.
+- name: Render the Mosquitto Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ mosquitto_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Deploy Mosquitto with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ mosquitto_base_dir }}"
+    state: present
+    pull: missing
