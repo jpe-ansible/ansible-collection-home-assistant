@@ -1,0 +1,20 @@
+{{ ansible_managed | comment }}
+# Music Assistant, deployed by the jacobpevans.home_assistant.music_assistant role.
+services:
+  music-assistant:
+    image: "{{ music_assistant_image }}:{{ music_assistant_version }}"
+    container_name: "{{ music_assistant_container_name }}"
+    restart: "{{ music_assistant_restart_policy }}"
+    # Host networking is required: Music Assistant discovers players such as
+    # AirPlay, Chromecast and Sonos over mDNS/SSDP and streams to them
+    # directly, which a bridged Docker network does not carry.
+    network_mode: "host"
+    volumes:
+      - "{{ music_assistant_data_dir }}:/data"
+    # The image's entrypoint already passes --data-dir /data and
+    # --cache-dir /data/.cache, and a Compose command is appended to the
+    # entrypoint's arguments rather than replacing them, so the
+    # data-directory flags are not repeated here.
+    command:
+      - "--log-level"
+      - "{{ music_assistant_log_level }}"

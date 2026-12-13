@@ -9,6 +9,7 @@ Ansible collection that deploys Home Assistant Container with Docker Compose.
 | jacobpevans.home_assistant.esphome | Deploys ESPHome with Docker Compose. |
 | jacobpevans.home_assistant.home_assistant | Deploys Home Assistant Container with Docker Compose. |
 | [jacobpevans.home_assistant.mosquitto](roles/mosquitto/README.md) | Deploys Eclipse Mosquitto with Docker Compose. |
+| jacobpevans.home_assistant.music_assistant | Deploys Music Assistant with Docker Compose. |
 
 ## Install
 

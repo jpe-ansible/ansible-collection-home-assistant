@@ -1,0 +1,52 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy Music Assistant with Docker Compose.
+    options:
+      music_assistant_image:
+        type: str
+        default: ghcr.io/music-assistant/server
+        description: Music Assistant image repository.
+      music_assistant_version:
+        type: str
+        default: "2.10.16"
+        description: Music Assistant image tag to deploy.
+      music_assistant_base_dir:
+        type: path
+        default: /opt/music-assistant
+        description: Directory holding the Docker Compose project.
+      music_assistant_data_dir:
+        type: path
+        description: >-
+          Music Assistant data directory, bind-mounted at /data. Holds the
+          streaming-provider credentials and library data; the role never
+          deletes or overwrites its contents. Defaults to a data directory
+          inside the Compose project directory.
+      music_assistant_container_name:
+        type: str
+        default: music-assistant
+        description: Name of the Music Assistant container.
+      music_assistant_restart_policy:
+        type: str
+        default: unless-stopped
+        choices:
+          - "no"
+          - "on-failure"
+          - "always"
+          - "unless-stopped"
+        description: Docker restart policy for the container.
+      music_assistant_port:
+        type: int
+        default: 8095
+        description: >-
+          Port the Music Assistant web UI and API listen on. The container
+          uses host networking, so the port is reachable on the host
+          directly. The role does not change the listen port; this records
+          the port instead of reconfiguring it.
+      music_assistant_log_level:
+        type: str
+        default: info
+        choices: [critical, error, warning, info, debug, verbose]
+        description: >-
+          Global log level, passed to the server as --log-level. One of
+          critical, error, warning, info, debug, verbose.

@@ -1,0 +1,34 @@
+---
+# Converge the music_assistant role on one container. Docker Engine is
+# installed in prepare, so the Compose deploy, the container start and the
+# web port all run for real. prepare pre-placed a marker file in the data
+# directory; verify asserts it survives. A non-default log level is set so
+# the rendered command carries a value the defaults do not.
+#
+# No secrets: the scenario sets none, and the role reads none.
+- name: Check-mode converge the music_assistant role on the fresh host
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  vars:
+    music_assistant_log_level: debug
+
+  tasks:
+    - name: Include music_assistant role
+      ansible.builtin.include_role:
+        name: music_assistant
+
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    music_assistant_log_level: debug
+
+  tasks:
+    - name: Include music_assistant role
+      ansible.builtin.include_role:
+        name: music_assistant

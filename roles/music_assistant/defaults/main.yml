@@ -1,0 +1,31 @@
+---
+# Music Assistant behind Docker Compose. The role renders a Compose project
+# under music_assistant_base_dir and applies it with
+# community.docker.docker_compose_v2. It assumes a running Docker daemon on
+# the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=ghcr.io/music-assistant/server
+music_assistant_version: "2.10.16"
+music_assistant_image: ghcr.io/music-assistant/server
+
+# --- Paths ---------------------------------------------------------------------
+music_assistant_base_dir: /opt/music-assistant
+# The server keeps its streaming-provider credentials and library data in
+# here. The role never deletes or overwrites the contents; see the role
+# README.
+music_assistant_data_dir: "{{ music_assistant_base_dir }}/data"
+
+# --- Container -----------------------------------------------------------------
+music_assistant_container_name: music-assistant
+music_assistant_restart_policy: unless-stopped
+
+# --- Server --------------------------------------------------------------------
+# Port the Music Assistant web UI and API listen on. Host networking means
+# the port is reachable on the host directly; the role does not change the
+# listen port, so this records the port instead of reconfiguring it.
+music_assistant_port: 8095
+# One of critical, error, warning, info, debug, verbose. Passed to the
+# server as --log-level, appended to the arguments the image's entrypoint
+# already passes.
+music_assistant_log_level: info
