@@ -1,0 +1,14 @@
+---
+# Docker Compose recreates the container whenever the Compose file changes,
+# so a restart is only ever needed for files Compose does not watch. The
+# role mounts no such file today; the handler keeps the collection's pattern
+# for mounted configuration, and the guard skips it when the deploy already
+# recreated the container.
+- name: Restart music_assistant
+  community.docker.docker_compose_v2:
+    project_src: "{{ music_assistant_base_dir }}"
+    state: restarted
+  when: >-
+    music_assistant_deploy_result is defined and
+    music_assistant_deploy_result is not changed and
+    music_assistant_deploy_result is not skipped
