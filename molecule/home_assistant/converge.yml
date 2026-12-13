@@ -1,0 +1,21 @@
+---
+# Converge the home_assistant role on one container. Docker Engine is
+# installed in prepare, so the Compose deploy, the container start and the
+# web port all run for real. Trusted proxies are set to a documentation
+# range (RFC 5737) so the reverse-proxy http package renders too.
+#
+# No secrets: the scenario sets none, and the role reads none.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    # Documentation range, not a deployment value.
+    home_assistant_trusted_proxies:
+      - 192.0.2.0/24
+
+  tasks:
+    - name: Include home_assistant role
+      ansible.builtin.include_role:
+        name: home_assistant

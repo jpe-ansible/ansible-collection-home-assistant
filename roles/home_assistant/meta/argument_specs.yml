@@ -1,0 +1,77 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy Home Assistant Container with Docker Compose.
+    options:
+      home_assistant_image:
+        type: str
+        default: ghcr.io/home-assistant/home-assistant
+        description: Home Assistant Container image repository.
+      home_assistant_version:
+        type: str
+        default: "2026.12.2"
+        description: Home Assistant Container image tag to deploy.
+      home_assistant_base_dir:
+        type: path
+        default: /opt/home-assistant
+        description: Directory holding the Docker Compose project.
+      home_assistant_config_dir:
+        type: path
+        description: >-
+          Home Assistant configuration directory, bind-mounted at /config.
+          Defaults to a config directory inside the Compose project directory.
+      home_assistant_container_name:
+        type: str
+        default: home-assistant
+        description: Name of the Home Assistant container.
+      home_assistant_network_mode:
+        type: str
+        default: host
+        description: >-
+          Docker network mode for the container. host is Home Assistant's
+          recommended mode; any other value publishes home_assistant_ports.
+      home_assistant_ports:
+        type: list
+        elements: str
+        default: ["8123:8123"]
+        description: >-
+          Published ports, used only when home_assistant_network_mode is not
+          host.
+      home_assistant_restart_policy:
+        type: str
+        default: unless-stopped
+        description: Docker restart policy for the container.
+      home_assistant_privileged:
+        type: bool
+        default: false
+        description: >-
+          Whether the container runs in Docker privileged mode. Only needed
+          for hardware radio integrations.
+      home_assistant_devices:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Host devices passed through to the container, for example
+          /dev/ttyUSB0 for a Zigbee or Z-Wave stick.
+      home_assistant_timezone:
+        type: str
+        default: UTC
+        description: IANA time zone handed to the container as TZ.
+      home_assistant_extra_env:
+        type: dict
+        default: {}
+        description: Additional environment variables set on the container.
+      home_assistant_trusted_proxies:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          CIDR ranges of the reverse proxies Home Assistant should trust. A
+          non-empty list renders the http package; see docs/reverse-proxy.md.
+      home_assistant_use_x_forwarded_for:
+        type: bool
+        default: false
+        description: >-
+          Whether Home Assistant reads the client IP from X-Forwarded-For.
+          Only effective when home_assistant_trusted_proxies is set.

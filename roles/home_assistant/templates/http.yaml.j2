@@ -1,0 +1,12 @@
+{{ ansible_managed | comment }}
+# Home Assistant http settings for reverse-proxy deployments, loaded as a
+# package. configuration.yaml must include the packages directory:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# See docs/reverse-proxy.md.
+http:
+  use_x_forwarded_for: {{ home_assistant_use_x_forwarded_for | bool | ternary('true', 'false') }}
+  trusted_proxies:
+{% for proxy in home_assistant_trusted_proxies %}
+    - {{ proxy }}
+{% endfor %}

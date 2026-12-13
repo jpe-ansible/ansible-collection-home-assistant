@@ -1,0 +1,30 @@
+{{ ansible_managed | comment }}
+# Home Assistant Container, deployed by the jacobpevans.home_assistant role.
+services:
+  home-assistant:
+    image: {{ home_assistant_image }}:{{ home_assistant_version }}
+    container_name: {{ home_assistant_container_name }}
+    restart: {{ home_assistant_restart_policy }}
+    network_mode: {{ home_assistant_network_mode }}
+{% if home_assistant_network_mode != 'host' %}
+    ports:
+{% for port in home_assistant_ports %}
+      - "{{ port }}"
+{% endfor %}
+{% endif %}
+{% if home_assistant_privileged %}
+    privileged: true
+{% endif %}
+{% if home_assistant_devices | length > 0 %}
+    devices:
+{% for device in home_assistant_devices %}
+      - "{{ device }}"
+{% endfor %}
+{% endif %}
+    volumes:
+      - {{ home_assistant_config_dir }}:/config
+    environment:
+      TZ: {{ home_assistant_timezone }}
+{% for key, value in home_assistant_extra_env.items() %}
+      {{ key }}: "{{ value }}"
+{% endfor %}
