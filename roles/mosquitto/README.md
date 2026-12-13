@@ -22,6 +22,10 @@ container with `mosquitto_passwd -U`, so no plaintext survives the run:
         password: "{{ vault_example_password }}"
 ```
 
+The role keeps an unsalted SHA-256 fingerprint of the user list (root-only,
+mode 0600) to detect changes, so passwords should be long random values from a
+secret store, not memorable ones.
+
 The MQTT listener binds to `127.0.0.1:1883` by default, so only local clients
 on the same host can connect. Set `mosquitto_bind_address`, `mosquitto_port`
 or `mosquitto_network_mode` with `mosquitto_ports` to serve other clients.
