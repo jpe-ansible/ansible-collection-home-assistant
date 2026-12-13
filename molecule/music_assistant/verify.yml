@@ -1,0 +1,143 @@
+---
+# Verify the converged Music Assistant deployment from inside the container:
+# the Compose file, the data directory mode, the marker file prepare placed in
+# the data directory, the running container and the web port.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    music_assistant_verify_base_dir: /opt/music-assistant
+    music_assistant_verify_container: music-assistant
+    music_assistant_verify_marker: /opt/music-assistant/data/molecule-marker.txt
+    # Byte-identical to the content prepare seeds.
+    music_assistant_verify_marker_expected: "music-assistant molecule marker\n"
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ music_assistant_verify_base_dir }}/docker-compose.yml"
+      register: music_assistant_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - music_assistant_verify_compose_stat.stat.exists
+          - music_assistant_verify_compose_stat.stat.mode == '0600'
+        fail_msg: "docker-compose.yml missing or not root-only 0600"
+
+    # The data directory holds streaming-provider credentials, so it must
+    # stay root-only.
+    - name: Stat the Music Assistant data directory
+      ansible.builtin.stat:
+        path: "{{ music_assistant_verify_base_dir }}/data"
+      register: music_assistant_verify_data_dir_stat
+
+    - name: Assert the Music Assistant data directory is private
+      ansible.builtin.assert:
+        that:
+          - music_assistant_verify_data_dir_stat.stat.exists
+          - music_assistant_verify_data_dir_stat.stat.isdir
+          - music_assistant_verify_data_dir_stat.stat.mode == '0700'
+        fail_msg: "the Music Assistant data directory is missing or not private 0700"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ music_assistant_verify_base_dir }}/docker-compose.yml"
+      register: music_assistant_verify_compose_content
+
+    - name: Assert the Compose file carries the pinned image
+      ansible.builtin.assert:
+        that:
+          - >-
+            'image: "ghcr.io/music-assistant/server:2.10.16"'
+            in music_assistant_verify_compose_text
+        fail_msg: "docker-compose.yml does not carry the pinned image"
+      vars:
+        music_assistant_verify_compose_text: >-
+          {{ music_assistant_verify_compose_content.content | b64decode }}
+
+    # Asserted against the parsed document, not the raw text, so the command
+    # and the volume mount have to survive YAML parsing as intended. The
+    # expected log level is the non-default one converge set.
+    - name: Assert the Compose service parses with the expected wiring
+      ansible.builtin.assert:
+        that:
+          - music_assistant_verify_service.container_name == 'music-assistant'
+          - music_assistant_verify_service.network_mode == 'host'
+          - music_assistant_verify_service.restart == 'unless-stopped'
+          - music_assistant_verify_service.volumes == ['/opt/music-assistant/data:/data']
+          - music_assistant_verify_service.command == ['--log-level', 'debug']
+        fail_msg: "docker-compose.yml did not render the expected service wiring"
+      vars:
+        music_assistant_verify_compose: >-
+          {{ music_assistant_verify_compose_content.content | b64decode | from_yaml }}
+        music_assistant_verify_service: >-
+          {{ music_assistant_verify_compose.services['music-assistant'] }}
+
+    - name: Stat the marker file prepare placed in the data directory
+      ansible.builtin.stat:
+        path: "{{ music_assistant_verify_marker }}"
+      register: music_assistant_verify_marker_stat
+
+    - name: Assert the marker file survived the converge
+      ansible.builtin.assert:
+        that:
+          - music_assistant_verify_marker_stat.stat.exists
+          - music_assistant_verify_marker_stat.stat.isreg
+        fail_msg: "the marker file in the data directory did not survive the converge"
+
+    # The data directory holds the streaming-provider credentials, so losing
+    # or rewriting its contents is a role bug, not a test hiccup.
+    - name: Read the marker file
+      ansible.builtin.slurp:
+        src: "{{ music_assistant_verify_marker }}"
+      register: music_assistant_verify_marker_content
+
+    - name: Assert the marker file kept its contents
+      ansible.builtin.assert:
+        that:
+          - music_assistant_verify_marker_content.content | b64decode == music_assistant_verify_marker_expected
+        fail_msg: "the marker file in the data directory was rewritten"
+
+    # The container must be running and must never have restarted: a restart
+    # would mean the server crashed and the restart policy papered over it.
+    # The retries cover the window between the Compose deploy and the
+    # container settling into the running state.
+    - name: Inspect the Music Assistant container
+      community.docker.docker_container_info:
+        name: "{{ music_assistant_verify_container }}"
+      register: music_assistant_verify_container_info
+      retries: 12
+      delay: 5
+      until: >-
+        (music_assistant_verify_container_info.container | default(none)) is not none
+        and music_assistant_verify_container_info.container.State.Running
+      failed_when: false
+      changed_when: false
+
+    - name: Assert the Music Assistant container is running and never restarted
+      ansible.builtin.assert:
+        that:
+          - music_assistant_verify_container_info.exists | default(false)
+          - music_assistant_verify_container_info.container.State.Running | default(false)
+          - music_assistant_verify_container_info.container.RestartCount | default(-1) == 0
+        fail_msg: "The music-assistant container is not running, or it restarted after starting"
+
+    # The web UI answers plain HTTP GETs on the API port. The server
+    # initializes its database and providers before it starts serving, so
+    # the probe retries for up to 300 seconds.
+    - name: Probe the Music Assistant web port from inside the container
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8095/
+        method: GET
+        status_code: 200
+        timeout: 10
+      register: music_assistant_verify_probe
+      retries: 30
+      delay: 10
+      until: music_assistant_verify_probe.status == 200
+      changed_when: false

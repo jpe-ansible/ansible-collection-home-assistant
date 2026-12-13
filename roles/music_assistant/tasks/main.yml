@@ -1,0 +1,48 @@
+---
+# Music Assistant behind Docker Compose. The role assumes a running Docker
+# daemon on the target; it does not install or configure Docker.
+
+- name: Create Music Assistant directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ music_assistant_base_dir }}", mode: "0755" }
+    # The image runs as root (its Dockerfile sets no USER), and the data
+    # directory holds streaming-provider credentials, so it stays private
+    # from every other local user. state: directory never touches existing
+    # contents, which must survive every converge.
+    - { path: "{{ music_assistant_data_dir }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The Compose file carries deployment-specific values, so it stays root-only
+# and the task output is hidden.
+- name: Render the Music Assistant Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ music_assistant_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# In check mode the template task above writes nothing, so a project that
+# does not exist on disk yet cannot be deployed; the stat reads the real
+# filesystem state and the deploy task below skips in that case.
+- name: Stat the rendered Compose file
+  ansible.builtin.stat:
+    path: "{{ music_assistant_base_dir }}/docker-compose.yml"
+  register: music_assistant_compose_stat
+  check_mode: false
+
+- name: Deploy Music Assistant with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ music_assistant_base_dir }}"
+    state: present
+    pull: missing
+  register: music_assistant_deploy_result
+  when: music_assistant_compose_stat.stat.exists
