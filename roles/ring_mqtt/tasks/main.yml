@@ -54,3 +54,4 @@
     state: present
     pull: missing
   when: not ansible_check_mode or ring_mqtt_compose_file.stat.exists
+  register: ring_mqtt_deploy_result
