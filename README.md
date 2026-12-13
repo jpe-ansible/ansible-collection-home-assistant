@@ -12,6 +12,8 @@ Ansible collection that deploys Home Assistant Container with Docker Compose.
 | jacobpevans.home_assistant.matter_server | Deploys the Matter Server with Docker Compose. |
 | [jacobpevans.home_assistant.mosquitto](roles/mosquitto/README.md) | Deploys Eclipse Mosquitto with Docker Compose. |
 | jacobpevans.home_assistant.music_assistant | Deploys Music Assistant with Docker Compose. |
+| jacobpevans.home_assistant.ring_mqtt | ring-mqtt, the Ring-to-MQTT bridge, deployed with Docker Compose. |
+| jacobpevans.home_assistant.wyoming | Wyoming Whisper speech-to-text and Piper text-to-speech deployed with Docker Compose. |
 
 ## Install
 
