@@ -1,0 +1,63 @@
+---
+# ring-mqtt: the Ring-to-MQTT bridge (tsightler/ring-mqtt), deployed behind
+# Docker Compose. The role renders a Compose project under
+# ring_mqtt_base_dir and applies it with community.docker.docker_compose_v2.
+# It assumes a running Docker daemon on the target and does not install Docker
+# itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=tsightler/ring-mqtt
+ring_mqtt_version: "5.9.3"
+ring_mqtt_image: tsightler/ring-mqtt
+
+# --- Paths ---------------------------------------------------------------------
+ring_mqtt_base_dir: /opt/ring-mqtt
+ring_mqtt_data_dir: "{{ ring_mqtt_base_dir }}/data"
+
+# ring-mqtt keeps its Ring refresh token in <data>/ring-state.json, which it
+# writes and rotates itself. The role never templates or removes that file;
+# the operator seeds it once (copied from a previous install, or created
+# through the web UI on port 55123). See README.md and docs/ring_mqtt.md.
+
+# --- Container -----------------------------------------------------------------
+ring_mqtt_container_name: ring-mqtt
+# host networking is ring-mqtt's recommended mode: the RTSP livestream port
+# (8554) and the web UI authenticator port (55123) are reachable on the host's
+# interfaces directly, which the go2rtc camera streams need. Any other value
+# turns ring_mqtt_ports into published port mappings.
+ring_mqtt_network_mode: host
+ring_mqtt_ports:
+  - "8554:8554"
+  - "55123:55123"
+ring_mqtt_restart_policy: unless-stopped
+
+# --- MQTT broker ----------------------------------------------------------------
+# The mqtt_url rendered into <data>/config.json is built from these four
+# variables. The role percent-encodes the username and password into the URL,
+# so pass the raw values, not pre-encoded ones.
+ring_mqtt_mqtt_host: localhost
+ring_mqtt_mqtt_port: 1883
+ring_mqtt_mqtt_user: ""
+# ring_mqtt_mqtt_password is required and deliberately has no default. It is
+# rendered into config.json, which stays root-only (0600) and is templated
+# under no_log.
+
+# --- config.json options ----------------------------------------------------------
+# Optional RTSP credentials for the livestream port. ring-mqtt ignores either
+# one unless both are set.
+ring_mqtt_livestream_user: ""
+ring_mqtt_livestream_pass: ""
+# Optional alarm disarm code, used only by the Home Assistant Alarm Control
+# Panel integration. Sensitive: rendered into config.json under no_log.
+ring_mqtt_disarm_code: ""
+# Feature switches, with the upstream defaults.
+ring_mqtt_enable_cameras: true
+ring_mqtt_enable_modes: false
+ring_mqtt_enable_panic: false
+# The topic ring-mqtt publishes device state under, and the topic it watches
+# for Home Assistant restart announcements.
+ring_mqtt_hass_topic: homeassistant/status
+ring_mqtt_ring_topic: ring
+# Limit monitoring to specific Ring locations. An empty list monitors every
+# location the account can access.
+ring_mqtt_location_ids: []
