@@ -56,6 +56,25 @@
           {{ ansible_distribution_release | lower }} stable
         state: present
 
+    # Nested overlayfs fails on whiteouts. molecule.yml mounts /var/lib/docker
+    # from the host filesystem, and the daemon uses overlay2 there. Written
+    # before Docker installation, the daemon starts with this setting.
+    - name: Ensure /etc/docker directory exists
+      ansible.builtin.file:
+        path: /etc/docker
+        state: directory
+        mode: '0755'
+        owner: root
+        group: root
+
+    - name: Configure the Docker daemon storage driver
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: '{"storage-driver": "overlay2"}'
+        mode: '0644'
+        owner: root
+        group: root
+
     - name: Install Docker Engine and the Compose plugin
       ansible.builtin.apt:
         name:
