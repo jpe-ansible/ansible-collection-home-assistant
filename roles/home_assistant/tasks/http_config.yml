@@ -68,6 +68,17 @@
             virtualenv: "{{ home_assistant_cli_venv }}"
             virtualenv_command: python3 -m venv
 
+    - name: Stat homeassistant-cli after installation
+      ansible.builtin.stat:
+        path: "{{ home_assistant_cli_venv }}/bin/hass-cli"
+      register: home_assistant_cli_venv_after_install
+      check_mode: false
+
+    - name: Report that the http settings await homeassistant-cli
+      ansible.builtin.debug:
+        msg: The http settings would be managed once homeassistant-cli is installed.
+      when: not home_assistant_cli_venv_after_install.stat.exists
+
     - name: Read the current Home Assistant http config
       ansible.builtin.command:
         argv:
@@ -84,6 +95,7 @@
       changed_when: false
       check_mode: false
       no_log: true
+      when: home_assistant_cli_venv_after_install.stat.exists
       failed_when: >-
         home_assistant_http_config_before.rc != 0
         or not ((home_assistant_http_config_before.stdout | from_json).success
@@ -94,6 +106,7 @@
         home_assistant_http_stable: >-
           {{ (home_assistant_http_config_before.stdout | from_json).result.stable | default({}) }}
         home_assistant_http_pending: "{{ (home_assistant_http_config_before.stdout | from_json).result.pending }}"
+      when: home_assistant_cli_venv_after_install.stat.exists
 
     - name: Normalize the desired trusted proxies
       ansible.builtin.set_fact:
@@ -104,6 +117,7 @@
             | map('regex_replace', '^([0-9a-fA-F:]+)$', '\1/128')
             | list
           }}
+      when: home_assistant_cli_venv_after_install.stat.exists
 
     - name: Build the desired http config
       ansible.builtin.set_fact:
@@ -120,6 +134,7 @@
                 'trusted_proxies': home_assistant_http_desired_proxies,
               })
           }}
+      when: home_assistant_cli_venv_after_install.stat.exists
 
     - name: Decide whether the http settings need a change
       ansible.builtin.set_fact:
@@ -130,9 +145,11 @@
             != (home_assistant_http_desired_proxies | unique | sort)
             or home_assistant_http_pending is not none
           }}
+      when: home_assistant_cli_venv_after_install.stat.exists
 
     - name: Apply the desired http config
       when:
+        - home_assistant_cli_venv_after_install.stat.exists
         - home_assistant_http_needs_change | bool
         - not ansible_check_mode
       block:
@@ -230,21 +247,20 @@
           environment:
             HASS_SERVER: "http://127.0.0.1:{{ home_assistant_port }}"
             HASS_TOKEN: "{{ home_assistant_api_token }}"
-          register: home_assistant_http_config_after
+          register: home_assistant_http_after
           changed_when: false
           check_mode: false
           no_log: true
           failed_when: >-
-            home_assistant_http_config_after.rc != 0
-            or not ((home_assistant_http_config_after.stdout | from_json).success
+            home_assistant_http_after.rc != 0
+            or not ((home_assistant_http_after.stdout | from_json).success
             | default(false) | bool)
 
         - name: Parse the http config after the promotion
           ansible.builtin.set_fact:
             home_assistant_http_stable_after: >-
-              {{ (home_assistant_http_config_after.stdout | from_json).result.stable | default({}) }}
-            home_assistant_http_pending_after: >-
-              {{ (home_assistant_http_config_after.stdout | from_json).result.pending }}
+              {{ (home_assistant_http_after.stdout | from_json).result.stable | default({}) }}
+            home_assistant_http_pending_after: "{{ (home_assistant_http_after.stdout | from_json).result.pending }}"
 
         - name: Assert the http settings were applied
           ansible.builtin.assert:
