@@ -2,13 +2,6 @@
 # The role assumes a running Docker daemon on the target; it does not install
 # or configure Docker.
 
-- name: Stat the Wyoming Compose file before deployment
-  ansible.builtin.stat:
-    path: "{{ wyoming_base_dir }}/docker-compose.yml"
-  register: wyoming_compose_stat
-  check_mode: false
-  changed_when: false
-
 - name: Require at least one Wyoming service to be enabled
   ansible.builtin.assert:
     that:
@@ -48,7 +41,15 @@
     owner: root
     group: root
     mode: "0600"
+  register: wyoming_compose_render
   no_log: true
+
+- name: Stat the Wyoming Compose file after rendering
+  ansible.builtin.stat:
+    path: "{{ wyoming_base_dir }}/docker-compose.yml"
+  register: wyoming_compose_stat
+  check_mode: false
+  changed_when: false
 
 - name: Deploy Wyoming with Docker Compose
   community.docker.docker_compose_v2:
@@ -56,4 +57,6 @@
     state: present
     pull: missing
   register: wyoming_deploy_result
-  when: not ansible_check_mode or wyoming_compose_stat.stat.exists
+  when:
+    - wyoming_compose_stat.stat.exists
+    - not (wyoming_compose_render.skipped | default(false))
