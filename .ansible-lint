@@ -7,3 +7,7 @@ exclude_paths:
   - .direnv/
   - .venv
   - venv
+  # TEMPORARY DIAGNOSTIC: the molecule_diag collection is scaffolding for the
+  # airconnect Molecule failure hunt, not collection content to lint. Remove
+  # with the DIAG tasks once the failure is root-caused.
+  - molecule/airconnect/collections/

@@ -1,0 +1,18 @@
+---
+# Temporary diagnostic collection for the airconnect Molecule scenario. It
+# carries the diagraw stdout callback plugin, which emits the scenario's DIAG
+# debug messages as CI check-run annotations (the job logs are not readable
+# with this repo's token). The scenario's collections_path points here first,
+# then at the default ~/.ansible/collections for community.docker.
+# Remove with the DIAG tasks once the Molecule failure is root-caused.
+namespace: jacobpevans
+name: molecule_diag
+version: 0.0.1
+readme: README.md
+authors:
+  - jpe-ansible
+description: >-
+  Temporary diagnostic callback collection for the airconnect Molecule
+  scenario.
+license:
+  - Apache-2.0

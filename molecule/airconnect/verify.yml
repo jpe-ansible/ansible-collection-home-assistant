@@ -1,16 +1,15 @@
 ---
-# Verify the converged AirConnect deployment: the rendered Compose project on
-# disk must carry the pinned image, the host network, the restart policy and
-# the default service environment (AIRUPNP_VAR set, AIRCAST_VAR omitted).
+# Verify the converged AirConnect deployment from inside the container: the
+# Compose file, the running container, and the AIRCAST_VAR=kill rendering
+# when aircast is disabled by a second converge.
 #
 # No secrets: the scenario sets none, and the role reads none.
 #
-# TEMPORARY DIAGNOSTIC BISECTION: the live-container half of this verify
-# (docker inspect, the running/restart-count asserts and the second converge
-# with aircast disabled) is commented out while the Molecule job is narrowed
-# down — with idempotence also dropped from the test sequence, a green run
-# indicts the idempotence phase and a red run indicts converge itself. Restore
-# the commented block once the failure is root-caused.
+# TEMPORARY DIAGNOSTICS: the dynamic half (container inspect and the
+# re-converge) is wrapped in block/rescue so a failure surfaces the container
+# state through the diagraw callback annotations; failing asserts surface
+# their fail_msg the same way. Remove with the DIAG blocks in converge.yml
+# once the Molecule failure is root-caused.
 - name: Verify
   hosts: all
   become: true
@@ -20,6 +19,7 @@
   # unannounced, which importing the role's defaults here would hide.
   vars:
     airconnect_verify_base_dir: /opt/airconnect
+    airconnect_verify_container: airconnect
 
   tasks:
     - name: Stat the rendered Compose file
@@ -54,44 +54,79 @@
         airconnect_verify_environment: >-
           {{ airconnect_verify_compose.services['airconnect'].environment }}
 
-    # TEMPORARY DIAGNOSTIC BISECTION: restore with the converge.yml header
-    # comment once the Molecule failure is root-caused.
-    #
-    # - name: Inspect the AirConnect container
-    #   ansible.builtin.command: >-
-    #     docker inspect {{ airconnect_verify_container }}
-    #   register: airconnect_verify_inspect
-    #   changed_when: false
-    #
-    # - name: Assert the AirConnect container is running and never restarted
-    #   ansible.builtin.assert:
-    #     that:
-    #       - airconnect_verify_container_info.State.Running
-    #       - airconnect_verify_container_info.State.RestartCount == 0
-    #     fail_msg: "The airconnect container is not running or has restarted"
-    #   vars:
-    #     airconnect_verify_container_info: >-
-    #       {{ airconnect_verify_inspect.stdout | from_json | first }}
-    #
-    # - name: Converge again with aircast disabled
-    #   ansible.builtin.include_role:
-    #     name: airconnect
-    #   vars:
-    #     airconnect_aircast_enabled: false
-    #
-    # - name: Read the re-rendered Compose file
-    #   ansible.builtin.slurp:
-    #     src: "{{ airconnect_verify_base_dir }}/docker-compose.yml"
-    #   register: airconnect_verify_compose_disabled_content
-    #
-    # - name: Assert AIRCAST_VAR is kill when aircast is disabled
-    #   ansible.builtin.assert:
-    #     that:
-    #       - airconnect_verify_disabled_environment.AIRCAST_VAR == 'kill'
-    #       - airconnect_verify_disabled_environment.AIRUPNP_VAR == '-l 1000:2000'
-    #     fail_msg: "AIRCAST_VAR is not kill when airconnect_aircast_enabled is false"
-    #   vars:
-    #     airconnect_verify_disabled_compose: >-
-    #       {{ airconnect_verify_compose_disabled_content.content | b64decode | from_yaml }}
-    #     airconnect_verify_disabled_environment: >-
-    #       {{ airconnect_verify_disabled_compose.services['airconnect'].environment }}
+    # TEMPORARY DIAGNOSTICS: everything from here on touches live container
+    # state; the rescue emits that state before re-raising.
+    - name: DIAG verify the live deployment
+      block:
+        - name: Inspect the AirConnect container
+          ansible.builtin.command: >-
+            docker inspect {{ airconnect_verify_container }}
+          register: airconnect_verify_inspect
+          changed_when: false
+
+        - name: Assert the AirConnect container is running and never restarted
+          ansible.builtin.assert:
+            that:
+              - airconnect_verify_container_info.State.Running
+              - airconnect_verify_container_info.State.RestartCount == 0
+            fail_msg: "The airconnect container is not running or has restarted"
+          vars:
+            airconnect_verify_container_info: >-
+              {{ airconnect_verify_inspect.stdout | from_json | first }}
+
+        # Second converge case: with aircast disabled the template must render
+        # AIRCAST_VAR: "kill", which disables aircast inside the image, while
+        # airupnp keeps its default arguments.
+        - name: Converge again with aircast disabled
+          ansible.builtin.include_role:
+            name: airconnect
+          vars:
+            airconnect_aircast_enabled: false
+
+        - name: Read the re-rendered Compose file
+          ansible.builtin.slurp:
+            src: "{{ airconnect_verify_base_dir }}/docker-compose.yml"
+          register: airconnect_verify_compose_disabled_content
+
+        - name: Assert AIRCAST_VAR is kill when aircast is disabled
+          ansible.builtin.assert:
+            that:
+              - airconnect_verify_disabled_environment.AIRCAST_VAR == 'kill'
+              - airconnect_verify_disabled_environment.AIRUPNP_VAR == '-l 1000:2000'
+            fail_msg: "AIRCAST_VAR is not kill when airconnect_aircast_enabled is false"
+          vars:
+            airconnect_verify_disabled_compose: >-
+              {{ airconnect_verify_compose_disabled_content.content | b64decode | from_yaml }}
+            airconnect_verify_disabled_environment: >-
+              {{ airconnect_verify_disabled_compose.services['airconnect'].environment }}
+
+      rescue:
+        - name: DIAG capture the verify error
+          ansible.builtin.set_fact:
+            airconnect_diag_err: >-
+              {{ ansible_failed_result.msg | default('unknown') | string
+                 | replace('\n', ' ') }}
+
+        - name: DIAG capture the Docker state after a verify failure
+          ansible.builtin.shell: |
+            docker ps -a 2>&1 || true
+            docker inspect airconnect > /tmp/diag-inspect 2>&1 || true
+            grep -e '"Status":' -e '"Running":' -e '"RestartCount":' /tmp/diag-inspect 2>&1 || true
+            grep -e '"ExitCode":' -e '"OOMKilled":' -e '"Error":' /tmp/diag-inspect 2>&1 || true
+            docker logs airconnect --tail 60 2>&1 || true
+          register: airconnect_diag_verify
+          changed_when: false
+          failed_when: false
+
+        - name: DIAG emit the verify failure
+          ansible.builtin.debug:
+            msg: >-
+              DIAG verify FAILED | error: {{ airconnect_diag_err }} |
+              Docker state: {{ airconnect_diag_verify.stdout | default('')
+              | replace('\r', '') | replace('\n', ' // ') }}
+
+        - name: DIAG re-raise the verify failure
+          ansible.builtin.fail:
+            msg: >-
+              Verify failed; diagnostics were emitted as annotations.
+              Original error: {{ airconnect_diag_err }}
