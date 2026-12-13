@@ -1,0 +1,51 @@
+---
+# ring-mqtt behind Docker Compose. The role renders a Compose project under
+# ring_mqtt_base_dir and applies it with community.docker.docker_compose_v2.
+# It assumes a running Docker daemon on the target and does not install Docker
+# itself. ring_mqtt_mqtt_host, ring_mqtt_mqtt_user and
+# ring_mqtt_mqtt_password have no defaults: set them in the playbook that uses
+# the role.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=tsightler/ring-mqtt
+ring_mqtt_version: "5.9.3"
+ring_mqtt_image: tsightler/ring-mqtt
+
+# --- Paths ---------------------------------------------------------------------
+ring_mqtt_base_dir: /opt/ring-mqtt
+ring_mqtt_data_dir: "{{ ring_mqtt_base_dir }}/data"
+
+# --- Container -----------------------------------------------------------------
+ring_mqtt_container_name: ring-mqtt
+# host networking is the default because the RTSP camera streams are served by
+# the go2rtc gateway embedded in the image. Any other value turns
+# ring_mqtt_ports into published port mappings.
+ring_mqtt_network_mode: host
+ring_mqtt_ports:
+  - "8554:8554"
+  - "55123:55123"
+ring_mqtt_restart_policy: unless-stopped
+
+# --- MQTT broker ------------------------------------------------------------------
+# The broker host, port, user and password build the mqtt_url in the rendered
+# config.json. The password is a credential: it has no default here and is
+# rendered by a no_log task.
+ring_mqtt_mqtt_port: 1883
+
+# --- Features and topics -------------------------------------------------------------
+# Key names and defaults follow the upstream Configuration Details wiki.
+ring_mqtt_enable_cameras: true
+ring_mqtt_enable_modes: false
+ring_mqtt_enable_panic: false
+ring_mqtt_hass_topic: homeassistant/status
+ring_mqtt_ring_topic: ring
+ring_mqtt_location_ids: []
+
+# --- Optional credentials ---------------------------------------------------------------
+# Empty means the key is omitted from config.json. livestream_user and
+# livestream_pass only take effect when both are set; disarm_code makes the
+# Home Assistant alarm control panel require the code to disarm. All three are
+# rendered by the no_log config task.
+ring_mqtt_livestream_user: ""
+ring_mqtt_livestream_pass: ""
+ring_mqtt_disarm_code: ""

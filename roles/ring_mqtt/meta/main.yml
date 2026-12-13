@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  author: jpe-ansible
+  description: >-
+    ring-mqtt deployed with Docker Compose, bridging Ring alarm and camera
+    devices to an MQTT broker with RTSP livestreams.
+  license: Apache-2.0
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - ring
+    - mqtt
+    - docker
+    - compose
+    - selfhosted
+dependencies: []

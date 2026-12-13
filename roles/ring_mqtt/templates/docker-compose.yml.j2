@@ -1,0 +1,16 @@
+{{ ansible_managed | comment }}
+# ring-mqtt, deployed by the jacobpevans.home_assistant role.
+services:
+  ring-mqtt:
+    image: {{ ring_mqtt_image }}:{{ ring_mqtt_version }}
+    container_name: {{ ring_mqtt_container_name }}
+    restart: {{ ring_mqtt_restart_policy }}
+    network_mode: {{ ring_mqtt_network_mode }}
+{% if ring_mqtt_network_mode != 'host' %}
+    ports:
+{% for port in ring_mqtt_ports %}
+      - "{{ port }}"
+{% endfor %}
+{% endif %}
+    volumes:
+      - {{ ring_mqtt_data_dir }}:/data

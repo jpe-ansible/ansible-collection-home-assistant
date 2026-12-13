@@ -1,0 +1,26 @@
+{#-
+  ring-mqtt global configuration. Rendered into the data directory, which the
+  Compose project bind-mounts at /data; the container reads the file at
+  startup. Key names, types and defaults follow the upstream Configuration
+  Details wiki, and keys for unset optional values are omitted. Special
+  characters in the broker credentials are percent-encoded, as the wiki
+  requires for the mqtt_url userinfo component.
+-#}
+{
+    "mqtt_url": {{ ('mqtt://' ~ (ring_mqtt_mqtt_user | urlencode | replace('/', '%2F')) ~ ':' ~ (ring_mqtt_mqtt_password | urlencode | replace('/', '%2F')) ~ '@' ~ ring_mqtt_mqtt_host ~ ':' ~ ring_mqtt_mqtt_port) | to_json }},
+{% if ring_mqtt_livestream_user | length > 0 %}
+    "livestream_user": {{ ring_mqtt_livestream_user | to_json }},
+{% endif %}
+{% if ring_mqtt_livestream_pass | length > 0 %}
+    "livestream_pass": {{ ring_mqtt_livestream_pass | to_json }},
+{% endif %}
+{% if ring_mqtt_disarm_code | length > 0 %}
+    "disarm_code": {{ ring_mqtt_disarm_code | to_json }},
+{% endif %}
+    "enable_cameras": {{ ring_mqtt_enable_cameras | to_json }},
+    "enable_modes": {{ ring_mqtt_enable_modes | to_json }},
+    "enable_panic": {{ ring_mqtt_enable_panic | to_json }},
+    "hass_topic": {{ ring_mqtt_hass_topic | to_json }},
+    "ring_topic": {{ ring_mqtt_ring_topic | to_json }},
+    "location_ids": {{ ring_mqtt_location_ids | to_json }}
+}

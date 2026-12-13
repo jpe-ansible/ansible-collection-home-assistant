@@ -1,0 +1,50 @@
+---
+# ring-mqtt behind Docker Compose. The role assumes a running Docker daemon on
+# the target; it does not install or configure Docker.
+
+# The data directory also holds ring-state.json, which ring-mqtt writes and
+# rotates itself: the role never templates, overwrites or removes it.
+- name: Create ring-mqtt directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ ring_mqtt_base_dir }}", mode: "0755" }
+    - { path: "{{ ring_mqtt_data_dir }}", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The config carries the MQTT password and optionally the disarm code and
+# livestream credentials, so it stays root-only and the task output is hidden.
+# ring-mqtt reads it at startup only, so the handler restarts the container
+# when it changes.
+- name: Render the ring-mqtt config
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ ring_mqtt_data_dir }}/config.json"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart ring_mqtt
+
+# Compose recreates the container itself when this file changes, so the task
+# needs no handler. It carries no credentials, but it stays root-only for
+# consistency with the config and its output is hidden with it.
+- name: Render the ring-mqtt Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ ring_mqtt_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Deploy ring-mqtt with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ ring_mqtt_base_dir }}"
+    state: present
+    pull: missing
