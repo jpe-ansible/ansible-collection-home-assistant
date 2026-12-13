@@ -1,0 +1,31 @@
+{{ ansible_managed | comment }}
+# Wyoming voice services, deployed by the jacobpevans.home_assistant.wyoming role.
+services:
+{% if wyoming_whisper_enabled %}
+  wyoming-whisper:
+    image: {{ (wyoming_whisper_image ~ ':' ~ wyoming_whisper_version) | to_json }}
+    container_name: "wyoming-whisper"
+    restart: "unless-stopped"
+    ports:
+      - {{ (wyoming_bind_address ~ ':' ~ (wyoming_whisper_port | string) ~ ':10300') | to_json }}
+    volumes:
+      - {{ (wyoming_whisper_data_dir ~ ':/data') | to_json }}
+    command:
+      - "--model"
+      - {{ wyoming_whisper_model | string | to_json }}
+      - "--language"
+      - {{ wyoming_whisper_language | string | to_json }}
+{% endif %}
+{% if wyoming_piper_enabled %}
+  wyoming-piper:
+    image: {{ (wyoming_piper_image ~ ':' ~ wyoming_piper_version) | to_json }}
+    container_name: "wyoming-piper"
+    restart: "unless-stopped"
+    ports:
+      - {{ (wyoming_bind_address ~ ':' ~ (wyoming_piper_port | string) ~ ':10200') | to_json }}
+    volumes:
+      - {{ (wyoming_piper_data_dir ~ ':/data') | to_json }}
+    command:
+      - "--voice"
+      - {{ wyoming_piper_voice | string | to_json }}
+{% endif %}

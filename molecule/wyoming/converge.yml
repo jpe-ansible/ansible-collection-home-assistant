@@ -1,0 +1,21 @@
+---
+# Converge both services with the smallest documented Whisper CPU model and
+# the documented Piper example voice. Model files are downloaded at startup.
+#
+# No secrets: the scenario sets none, and the role reads none.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    wyoming_whisper_enabled: true
+    wyoming_piper_enabled: true
+    wyoming_whisper_model: tiny-int8
+    wyoming_whisper_language: en
+    wyoming_piper_voice: en_US-lessac-medium
+
+  tasks:
+    - name: Include wyoming role
+      ansible.builtin.include_role:
+        name: wyoming
