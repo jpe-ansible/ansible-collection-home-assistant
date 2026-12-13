@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.4.0...v0.4.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **home_assistant:** install the pip module's packaging requirement ([#27](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/27)) ([6c6661d](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/6c6661d0f736b3cb04e288f1e215cb91b43553f4))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.3.0...v0.4.0) (2026-12-13)
 
 
