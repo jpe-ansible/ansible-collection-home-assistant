@@ -37,7 +37,18 @@ home_assistant_timezone: UTC
 home_assistant_extra_env: {}
 
 # --- Reverse proxy ----------------------------------------------------------------
-# CIDR ranges of the reverse proxies Home Assistant should trust. Setting a
-# non-empty list renders <home_assistant_config_dir>/packages/http.yaml;
-# see docs/reverse-proxy.md.
+# CIDR ranges of the reverse proxies Home Assistant should trust. A non-empty
+# list is applied through Home Assistant's HTTP configuration WebSocket API,
+# which needs home_assistant_api_token; see docs/reverse-proxy.md. Entries
+# without a prefix length get /32 (IPv4) or /128 (IPv6).
 home_assistant_trusted_proxies: []
+# Long-lived admin access token for the WebSocket API, treated as a secret.
+# Empty means the http settings are not managed.
+home_assistant_api_token: ""
+# Optional URL that must answer HTTP 200 through the reverse proxy before the
+# staged http configuration is promoted. Empty means only the local probe is
+# used.
+home_assistant_http_check_url: ""
+# renovate: datasource=pypi depName=homeassistant-cli
+home_assistant_cli_version: "1.0.1"
+home_assistant_cli_venv: "{{ home_assistant_base_dir }}/.hass-cli"
