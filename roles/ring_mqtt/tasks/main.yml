@@ -42,8 +42,15 @@
     group: root
     mode: "0644"
 
+- name: Stat the ring-mqtt Compose file
+  ansible.builtin.stat:
+    path: "{{ ring_mqtt_base_dir }}/docker-compose.yml"
+  register: ring_mqtt_compose_file
+  check_mode: false
+
 - name: Deploy ring-mqtt with Docker Compose
   community.docker.docker_compose_v2:
     project_src: "{{ ring_mqtt_base_dir }}"
     state: present
     pull: missing
+  when: not ansible_check_mode or ring_mqtt_compose_file.stat.exists
