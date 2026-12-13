@@ -1,0 +1,57 @@
+---
+# Home Assistant Container behind Docker Compose. The role assumes a running
+# Docker daemon on the target; it does not install or configure Docker.
+
+- name: Create Home Assistant directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ home_assistant_base_dir }}", mode: "0755" }
+    - { path: "{{ home_assistant_config_dir }}", mode: "0755" }
+    - { path: "{{ home_assistant_config_dir }}/packages", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The compose file may carry user-provided environment values, so it stays
+# root-only and the task output is hidden.
+- name: Render the Home Assistant Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ home_assistant_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# Rendered only when a reverse proxy is trusted, so the role never owns the
+# whole configuration.yaml. Home Assistant only loads it when
+# configuration.yaml includes the packages directory:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# See docs/reverse-proxy.md.
+- name: Render the reverse-proxy http package
+  ansible.builtin.template:
+    src: http.yaml.j2
+    dest: "{{ home_assistant_config_dir }}/packages/http.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  when: home_assistant_trusted_proxies | length > 0
+  notify: Restart home_assistant
+
+- name: Remove the reverse-proxy http package when no proxy is trusted
+  ansible.builtin.file:
+    path: "{{ home_assistant_config_dir }}/packages/http.yaml"
+    state: absent
+  when: home_assistant_trusted_proxies | length == 0
+  notify: Restart home_assistant
+
+- name: Deploy Home Assistant with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ home_assistant_base_dir }}"
+    state: present
+    pull: missing
