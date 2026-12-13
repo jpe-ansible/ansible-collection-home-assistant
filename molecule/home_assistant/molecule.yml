@@ -5,6 +5,7 @@
 # the pinned Home Assistant Container release for real. The container pulls
 # its image from ghcr.io, so the runner needs outbound access to
 # download.docker.com, mirror.gcr.io and ghcr.io.
+# The volume gives the inner Docker a real filesystem because overlay on overlay cannot extract image layers.
 #
 # No secrets: the scenario sets none, and the role reads none.
 
@@ -21,6 +22,7 @@ platforms:
       - /run/lock
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /var/lib/docker
     cgroupns_mode: host
 
 provisioner:
