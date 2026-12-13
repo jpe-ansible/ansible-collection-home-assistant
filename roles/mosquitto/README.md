@@ -34,5 +34,12 @@ An optional TLS listener is off by default. See
 [docs/mosquitto.md](../../docs/mosquitto.md) for the TLS variables and the
 authentication model.
 
+## Broker identity
+
+- `mosquitto_uid` (default `1883`): UID the broker runs as inside the
+  `eclipse-mosquitto` image; owns the password file and log directory.
+- `mosquitto_gid` (default `1883`): GID the broker runs as inside the
+  `eclipse-mosquitto` image; owns the password file and log directory.
+
 Every role variable is documented in
 [meta/argument_specs.yml](meta/argument_specs.yml).
