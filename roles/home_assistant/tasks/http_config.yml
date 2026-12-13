@@ -62,6 +62,12 @@
             state: present
           when: home_assistant_venv_probe.rc != 0
 
+        # ansible.builtin.pip imports packaging on the target's system Python.
+        - name: Ensure the pip module's Python requirement is present
+          ansible.builtin.package:
+            name: python3-packaging
+            state: present
+
         - name: Install homeassistant-cli into the virtualenv
           ansible.builtin.pip:
             name: "homeassistant-cli=={{ home_assistant_cli_version }}"
