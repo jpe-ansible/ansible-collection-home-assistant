@@ -1,0 +1,29 @@
+---
+# Wyoming speech-to-text and text-to-speech services deployed with Docker
+# Compose. The role assumes a running Docker daemon on the target and does not
+# install Docker itself.
+
+# --- Paths --------------------------------------------------------------------
+wyoming_base_dir: /opt/wyoming
+wyoming_whisper_data_dir: "{{ wyoming_base_dir }}/whisper"
+wyoming_piper_data_dir: "{{ wyoming_base_dir }}/piper"
+
+# --- Network ------------------------------------------------------------------
+wyoming_bind_address: 127.0.0.1
+wyoming_whisper_port: 10300
+wyoming_piper_port: 10200
+
+# --- Wyoming Whisper ----------------------------------------------------------
+wyoming_whisper_enabled: true
+wyoming_whisper_image: rhasspy/wyoming-whisper
+# renovate: datasource=docker depName=rhasspy/wyoming-whisper
+wyoming_whisper_version: "3.12.0"
+wyoming_whisper_model: tiny-int8
+wyoming_whisper_language: en
+
+# --- Wyoming Piper ------------------------------------------------------------
+wyoming_piper_enabled: true
+wyoming_piper_image: rhasspy/wyoming-piper
+# renovate: datasource=docker depName=rhasspy/wyoming-piper
+wyoming_piper_version: "2.5.6"
+wyoming_piper_voice: en_US-lessac-medium

@@ -1,0 +1,26 @@
+---
+galaxy_info:
+  author: jpe-ansible
+  description: >-
+    Wyoming Whisper speech-to-text and Piper text-to-speech deployed with
+    Docker Compose.
+  license: Apache-2.0
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - wyoming
+    - speech
+    - audio
+    - docker
+    - compose
+    - selfhosted
+dependencies: []

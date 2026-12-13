@@ -25,7 +25,7 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
       molecule: true
-      molecule_scenarios: '["esphome","home_assistant","ring_mqtt"]'
+      molecule_scenarios: '["esphome", "home_assistant", "ring_mqtt", "wyoming"]'
       molecule_scenario_filters: |
         esphome:
           - 'roles/esphome/**'
@@ -36,6 +36,9 @@ jobs:
         ring_mqtt:
           - 'roles/ring_mqtt/**'
           - 'molecule/ring_mqtt/**'
+        wyoming:
+          - 'roles/wyoming/**'
+          - 'molecule/wyoming/**'
 
   collection-ci:
     permissions:
