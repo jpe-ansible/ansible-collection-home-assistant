@@ -44,4 +44,4 @@
     state: present
     pull: missing
   register: matter_server_deploy_result
-  when: matter_server_compose_stat.stat.exists or not (ansible_check_mode | default(false))
+  when: matter_server_compose_stat.stat.exists
