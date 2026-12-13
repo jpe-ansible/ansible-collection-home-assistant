@@ -60,6 +60,7 @@ argument_specs:
       ring_mqtt_mqtt_password:
         type: str
         required: true
+        no_log: true
         description: >-
           MQTT password. Required, with no default; percent-encoded into the
           rendered mqtt_url and kept out of the task output.
@@ -72,12 +73,14 @@ argument_specs:
       ring_mqtt_livestream_pass:
         type: str
         default: ""
+        no_log: true
         description: >-
           Optional RTSP password for the livestream port. ring-mqtt ignores it
           unless ring_mqtt_livestream_user is also set.
       ring_mqtt_disarm_code:
         type: str
         default: ""
+        no_log: true
         description: >-
           Optional alarm disarm code, used only by the Home Assistant Alarm
           Control Panel integration.
