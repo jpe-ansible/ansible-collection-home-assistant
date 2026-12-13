@@ -1,0 +1,32 @@
+{{ ansible_managed | comment }}
+# ESPHome (Device Builder dashboard), deployed by the jacobpevans.home_assistant.esphome role.
+services:
+  esphome:
+    image: "{{ esphome_image }}:{{ esphome_version }}"
+    container_name: "{{ esphome_container_name }}"
+    restart: "{{ esphome_restart_policy }}"
+    # Host networking is required: the dashboard uses mDNS to find devices,
+    # and OTA uploads need direct reachability to their addresses.
+    network_mode: "host"
+    volumes:
+      - "{{ esphome_config_dir }}:/config"
+{% if (esphome_username | default('') | length > 0) or (esphome_timezone | length > 0) %}
+    environment:
+{% if esphome_username | default('') | length > 0 %}
+      # The dashboard's basic auth; upstream requires both values together.
+      ESPHOME_USERNAME: "{{ esphome_username }}"
+      ESPHOME_PASSWORD: "{{ esphome_password }}"
+{% endif %}
+{% if esphome_timezone | length > 0 %}
+      TZ: "{{ esphome_timezone }}"
+{% endif %}
+{% endif %}
+    # The image's default command runs the Device Builder dashboard against
+    # /config, and Docker replaces it entirely as soon as this file sets
+    # command, so the documented defaults are repeated here and --port is
+    # appended.
+    command:
+      - "dashboard"
+      - "/config"
+      - "--port"
+      - "{{ esphome_port }}"

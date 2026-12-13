@@ -1,0 +1,36 @@
+---
+# ESPHome (the Device Builder dashboard) behind Docker Compose. The role
+# renders a Compose project under esphome_base_dir and applies it with
+# community.docker.docker_compose_v2. It assumes a running Docker daemon on
+# the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=ghcr.io/esphome/esphome
+esphome_version: "2026.11.3"
+esphome_image: ghcr.io/esphome/esphome
+
+# --- Paths ---------------------------------------------------------------------
+esphome_base_dir: /opt/esphome
+# The config directory holds the device YAML files and secrets.yaml with Wi-Fi
+# credentials. The role creates it root-only (the image runs as root) and
+# never deletes or overwrites its contents.
+esphome_config_dir: "{{ esphome_base_dir }}/config"
+
+# --- Container -----------------------------------------------------------------
+esphome_container_name: esphome
+esphome_restart_policy: unless-stopped
+
+# --- Dashboard -----------------------------------------------------------------
+# Port the Device Builder dashboard listens on, passed to the container as
+# --port. Host networking means the port is reachable on the host directly.
+esphome_port: 6052
+# Optional IANA time zone handed to the container as TZ. Empty leaves the
+# container's own default in place.
+esphome_timezone: ""
+
+# --- Dashboard basic auth ---------------------------------------------------------
+# esphome_username and esphome_password are deliberately not defaulted: set
+# both to gate the dashboard with basic auth. The role renders them as the
+# ESPHOME_USERNAME and ESPHOME_PASSWORD environment values upstream documents,
+# and setting only one of them fails the dashboard's credential check at
+# startup, which the role asserts before deploying. See docs/esphome.md.
