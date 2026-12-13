@@ -8,4 +8,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ matter_server_base_dir }}"
     state: restarted
-  when: matter_server_deploy_result is defined and not (matter_server_deploy_result.changed | default(false))
+  when: >-
+    matter_server_deploy_result is defined and
+    matter_server_deploy_result is not changed and
+    matter_server_deploy_result is not skipped
