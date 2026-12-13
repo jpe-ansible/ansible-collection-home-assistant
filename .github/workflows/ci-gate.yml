@@ -25,6 +25,7 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
       molecule: true
+      molecule_scenarios: '[]'
       molecule_discover_scenarios: true
 
   collection-ci:
