@@ -144,7 +144,7 @@
       - mosquitto_passwd
       - -U
       - /mosquitto/config/mosquitto.passwd
-  when: mosquitto_passwd_stale | bool
+  when: mosquitto_passwd_stale | bool and not ansible_check_mode
   no_log: true
   changed_when: true
   notify: Restart mosquitto
@@ -171,8 +171,16 @@
     mode: "0600"
   no_log: true
 
+- name: Stat the Mosquitto Compose file
+  ansible.builtin.stat:
+    path: "{{ mosquitto_base_dir }}/docker-compose.yml"
+  register: mosquitto_compose_file_stat
+  check_mode: false
+
 - name: Deploy Mosquitto with Docker Compose
   community.docker.docker_compose_v2:
     project_src: "{{ mosquitto_base_dir }}"
     state: present
     pull: missing
+  register: mosquitto_deploy_result
+  when: not ansible_check_mode or mosquitto_compose_file_stat.stat.exists
