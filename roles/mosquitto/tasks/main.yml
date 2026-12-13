@@ -16,6 +16,7 @@
          and ':' not in (item.name | string)
          and ':' not in (item.password | string) }}
   loop: "{{ mosquitto_users }}"
+  no_log: true
 
 - name: Validate the Mosquitto users
   ansible.builtin.assert:
@@ -121,6 +122,7 @@
       {{ not mosquitto_passwd_file.stat.exists
          or (mosquitto_users_fingerprint.content | default('') | b64decode | trim)
             != (mosquitto_users | to_json | hash('sha256')) }}
+  no_log: true
 
 - name: Render the Mosquitto password file
   ansible.builtin.template:
