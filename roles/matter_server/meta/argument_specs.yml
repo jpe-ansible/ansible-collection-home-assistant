@@ -1,0 +1,59 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the Matter Server with Docker Compose.
+    options:
+      matter_server_image:
+        type: str
+        default: ghcr.io/home-assistant-libs/python-matter-server
+        description: Matter Server image repository.
+      matter_server_version:
+        type: str
+        default: "8.1.0"
+        description: Matter Server image tag to deploy.
+      matter_server_base_dir:
+        type: path
+        default: /opt/matter-server
+        description: Directory holding the Docker Compose project.
+      matter_server_data_dir:
+        type: path
+        description: >-
+          Matter Server data directory, bind-mounted at /data. Holds the
+          Matter fabric credentials and node data; the role never deletes or
+          overwrites its contents. Defaults to a data directory inside the
+          Compose project directory.
+      matter_server_container_name:
+        type: str
+        default: matter-server
+        description: Name of the Matter Server container.
+      matter_server_restart_policy:
+        type: str
+        default: unless-stopped
+        description: Docker restart policy for the container.
+      matter_server_port:
+        type: int
+        default: 5580
+        description: >-
+          TCP port the WebSocket server listens on. The container uses host
+          networking, so the port is reachable on the host directly.
+      matter_server_primary_interface:
+        type: str
+        default: ""
+        description: >-
+          Primary network interface for the IPv6 link-local addresses Matter
+          uses, for example eth0. Empty lets the server pick the interface
+          automatically.
+      matter_server_log_level:
+        type: str
+        default: info
+        choices: [critical, error, warning, info, debug, verbose]
+        description: >-
+          Global log level. One of critical, error, warning, info, debug,
+          verbose.
+      matter_server_paa_root_cert_dir:
+        type: str
+        default: /data/credentials
+        description: >-
+          In-container directory the PAA root certificates are stored in.
+          Defaults to the location the container's own default command line
+          uses, inside the data directory.

@@ -1,0 +1,47 @@
+---
+# Matter Server behind Docker Compose. The role assumes a running Docker
+# daemon on the target; it does not install or configure Docker.
+
+- name: Create Matter Server directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ matter_server_base_dir }}", mode: "0755" }
+    # The official image runs as root, so keep the fabric credentials
+    # private from every other local user. state: directory never touches
+    # existing contents, which must survive every converge.
+    - { path: "{{ matter_server_data_dir }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The Compose file carries deployment-specific values, so it stays
+# root-only and the task output is hidden.
+- name: Render the Matter Server Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ matter_server_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# In check mode the template task above writes nothing, so a project that
+# does not exist on disk yet cannot be deployed; the stat reads the real
+# filesystem state and the deploy task below skips in that case.
+- name: Stat the rendered Compose file
+  ansible.builtin.stat:
+    path: "{{ matter_server_base_dir }}/docker-compose.yml"
+  register: matter_server_compose_stat
+  check_mode: false
+
+- name: Deploy Matter Server with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ matter_server_base_dir }}"
+    state: present
+    pull: missing
+  register: matter_server_deploy_result
+  when: matter_server_compose_stat.stat.exists
