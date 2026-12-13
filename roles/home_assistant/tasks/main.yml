@@ -26,7 +26,6 @@
     group: root
     mode: "0600"
   no_log: true
-  notify: Restart home_assistant
 
 # Rendered only when a reverse proxy is trusted, so the role never owns the
 # whole configuration.yaml. Home Assistant only loads it when
@@ -49,6 +48,7 @@
     path: "{{ home_assistant_config_dir }}/packages/http.yaml"
     state: absent
   when: home_assistant_trusted_proxies | length == 0
+  notify: Restart home_assistant
 
 - name: Deploy Home Assistant with Docker Compose
   community.docker.docker_compose_v2:
