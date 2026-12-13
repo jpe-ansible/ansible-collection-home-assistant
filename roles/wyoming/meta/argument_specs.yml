@@ -1,0 +1,69 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy Wyoming Whisper and Piper with Docker Compose.
+    options:
+      wyoming_base_dir:
+        type: path
+        default: /opt/wyoming
+        description: Directory holding the Wyoming Docker Compose project.
+      wyoming_whisper_data_dir:
+        type: path
+        description: >-
+          Persistent model data directory bind-mounted at /data for Whisper.
+          Defaults to <wyoming_base_dir>/whisper.
+      wyoming_piper_data_dir:
+        type: path
+        description: >-
+          Persistent model data directory bind-mounted at /data for Piper.
+          Defaults to <wyoming_base_dir>/piper.
+      wyoming_bind_address:
+        type: str
+        default: 127.0.0.1
+        description: >-
+          Host address on which both enabled services publish their ports.
+          Home Assistant must be able to reach this address.
+      wyoming_whisper_port:
+        type: int
+        default: 10300
+        description: Host port published for Wyoming Whisper's TCP service.
+      wyoming_piper_port:
+        type: int
+        default: 10200
+        description: Host port published for Wyoming Piper's TCP service.
+      wyoming_whisper_enabled:
+        type: bool
+        default: true
+        description: Whether the Wyoming Whisper service is deployed.
+      wyoming_whisper_image:
+        type: str
+        default: rhasspy/wyoming-whisper
+        description: Wyoming Whisper container image repository.
+      wyoming_whisper_version:
+        type: str
+        default: "3.12.0"
+        description: Wyoming Whisper container image tag.
+      wyoming_whisper_model:
+        type: str
+        default: tiny-int8
+        description: Model passed to the documented Whisper --model argument.
+      wyoming_whisper_language:
+        type: str
+        default: en
+        description: Language code passed to Whisper's documented --language argument.
+      wyoming_piper_enabled:
+        type: bool
+        default: true
+        description: Whether the Wyoming Piper service is deployed.
+      wyoming_piper_image:
+        type: str
+        default: rhasspy/wyoming-piper
+        description: Wyoming Piper container image repository.
+      wyoming_piper_version:
+        type: str
+        default: "2.5.6"
+        description: Wyoming Piper container image tag.
+      wyoming_piper_voice:
+        type: str
+        default: en_US-lessac-medium
+        description: Voice passed to Piper's documented --voice argument.

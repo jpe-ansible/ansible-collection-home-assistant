@@ -1,0 +1,10 @@
+---
+# A deploy that changed the project already started the container with the new configuration.
+- name: Restart home_assistant
+  community.docker.docker_compose_v2:
+    project_src: "{{ home_assistant_base_dir }}"
+    state: restarted
+  when: >-
+    home_assistant_deploy_result is defined
+    and home_assistant_deploy_result is not changed
+    and home_assistant_deploy_result is not skipped

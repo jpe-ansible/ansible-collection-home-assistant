@@ -1,0 +1,59 @@
+---
+# The role assumes a running Docker daemon on the target; it does not install
+# or configure Docker.
+
+- name: Stat the Wyoming Compose file before deployment
+  ansible.builtin.stat:
+    path: "{{ wyoming_base_dir }}/docker-compose.yml"
+  register: wyoming_compose_stat
+  check_mode: false
+  changed_when: false
+
+- name: Require at least one Wyoming service to be enabled
+  ansible.builtin.assert:
+    that:
+      - wyoming_whisper_enabled or wyoming_piper_enabled
+    fail_msg: At least one of wyoming_whisper_enabled and wyoming_piper_enabled must be true.
+
+- name: Create the Wyoming Compose project directory
+  ansible.builtin.file:
+    path: "{{ wyoming_base_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the Wyoming Whisper data directory
+  ansible.builtin.file:
+    path: "{{ wyoming_whisper_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: wyoming_whisper_enabled
+
+- name: Create the Wyoming Piper data directory
+  ansible.builtin.file:
+    path: "{{ wyoming_piper_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: wyoming_piper_enabled
+
+- name: Render the Wyoming Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ wyoming_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Deploy Wyoming with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ wyoming_base_dir }}"
+    state: present
+    pull: missing
+  register: wyoming_deploy_result
+  when: not ansible_check_mode or wyoming_compose_stat.stat.exists

@@ -1,0 +1,190 @@
+---
+# Verify the converged Mosquitto deployment from inside the container: the
+# Compose file, the rendered configuration, the hashed password file, the
+# running container, the listener, an authenticated round-trip and the
+# anonymous refusal.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    mosquitto_verify_base_dir: /opt/mosquitto
+    mosquitto_verify_config_dir: /opt/mosquitto/config
+    mosquitto_verify_container: mosquitto
+    mosquitto_verify_image: eclipse-mosquitto
+    mosquitto_verify_password_file: /opt/mosquitto/config/mosquitto.passwd
+    # The documentation-only test users from converge.yml.
+    mosquitto_verify_user: molecule-publisher
+    mosquitto_verify_password: molecule-publisher-doc-only
+    mosquitto_verify_other_user: molecule-subscriber
+    mosquitto_verify_other_password: molecule-subscriber-doc-only
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ mosquitto_verify_base_dir }}/docker-compose.yml"
+      register: mosquitto_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_compose_stat.stat.exists
+          - mosquitto_verify_compose_stat.stat.mode == '0600'
+        fail_msg: "docker-compose.yml missing or not root-only 0600"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ mosquitto_verify_base_dir }}/docker-compose.yml"
+      register: mosquitto_verify_compose_content
+
+    - name: Assert the Compose wiring
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_compose.services.mosquitto.image.startswith(mosquitto_verify_image)
+          - mosquitto_verify_compose.services.mosquitto.network_mode == 'host'
+          - mosquitto_verify_compose.services.mosquitto.restart == 'unless-stopped'
+          - >-
+            '{{ mosquitto_verify_base_dir }}/config:/mosquitto/config' in
+            mosquitto_verify_compose.services.mosquitto.volumes
+          - >-
+            '{{ mosquitto_verify_base_dir }}/data:/mosquitto/data' in
+            mosquitto_verify_compose.services.mosquitto.volumes
+          - >-
+            '{{ mosquitto_verify_base_dir }}/log:/mosquitto/log' in
+            mosquitto_verify_compose.services.mosquitto.volumes
+          - >-
+            mosquitto_verify_compose.services.mosquitto.volumes
+            | select('search', '^[^:]+:/mosquitto/tls(?:/|:|$)')
+            | list | length == 0
+        fail_msg: "docker-compose.yml is missing the expected wiring"
+      vars:
+        mosquitto_verify_compose: >-
+          {{ mosquitto_verify_compose_content.content | b64decode | from_yaml }}
+
+    - name: Read the rendered configuration
+      ansible.builtin.slurp:
+        src: "{{ mosquitto_verify_config_dir }}/mosquitto.conf"
+      register: mosquitto_verify_conf_content
+
+    - name: Assert the broker configuration
+      ansible.builtin.assert:
+        that:
+          - "'listener 1883 127.0.0.1' in mosquitto_verify_conf_text"
+          - "'allow_anonymous false' in mosquitto_verify_conf_text"
+          - "'password_file /mosquitto/config/mosquitto.passwd' in mosquitto_verify_conf_text"
+          - "'persistence true' in mosquitto_verify_conf_text"
+          - "'persistence_location /mosquitto/data/' in mosquitto_verify_conf_text"
+          - "'log_dest stdout' in mosquitto_verify_conf_text"
+          - "'tls_version' not in mosquitto_verify_conf_text"
+        fail_msg: "mosquitto.conf is missing the expected settings"
+      vars:
+        mosquitto_verify_conf_text: >-
+          {{ mosquitto_verify_conf_content.content | b64decode }}
+
+    - name: Stat the password file
+      ansible.builtin.stat:
+        path: "{{ mosquitto_verify_password_file }}"
+      register: mosquitto_verify_passwd_stat
+
+    - name: Assert the password file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_passwd_stat.stat.exists
+          - mosquitto_verify_passwd_stat.stat.uid == 1883
+          - mosquitto_verify_passwd_stat.stat.mode == '0600'
+        fail_msg: "mosquitto.passwd must be owned by uid 1883 with mode 0600"
+
+    - name: Read the password file
+      ansible.builtin.slurp:
+        src: "{{ mosquitto_verify_password_file }}"
+      register: mosquitto_verify_passwd_content
+
+    - name: Assert the password file carries the users, hashed
+      ansible.builtin.assert:
+        that:
+          - "'{{ mosquitto_verify_user }}:' in mosquitto_verify_passwd_text"
+          - "'{{ mosquitto_verify_other_user }}:' in mosquitto_verify_passwd_text"
+          - "mosquitto_verify_password not in mosquitto_verify_passwd_text"
+          - "mosquitto_verify_other_password not in mosquitto_verify_passwd_text"
+        fail_msg: "mosquitto.passwd does not carry the expected hashed users"
+      vars:
+        mosquitto_verify_passwd_text: >-
+          {{ mosquitto_verify_passwd_content.content | b64decode }}
+
+    - name: Inspect the Mosquitto container
+      community.docker.docker_container_info:
+        name: "{{ mosquitto_verify_container }}"
+      register: mosquitto_verify_container_info
+
+    - name: Assert the Mosquitto container is running without restarts
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_container_info.exists
+          - mosquitto_verify_container_info.container.State.Running
+          - mosquitto_verify_container_info.container.RestartCount == 0
+        fail_msg: "The mosquitto container is missing, stopped or has restarted"
+
+    - name: Wait for the Mosquitto listener to answer on loopback
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 1883
+        timeout: 60
+
+    - name: Round-trip an authenticated publish and subscribe inside the container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - "{{ mosquitto_verify_container }}"
+          - sh
+          - -c
+          - |
+            set -e
+            mosquitto_sub -h 127.0.0.1 -p 1883 \
+              -u {{ mosquitto_verify_user }} \
+              -P {{ mosquitto_verify_password }} \
+              -t molecule/verify -C 1 -W 30 \
+              > /tmp/mosquitto-verify.msg &
+            sleep 2
+            mosquitto_pub -h 127.0.0.1 -p 1883 \
+              -u {{ mosquitto_verify_user }} \
+              -P {{ mosquitto_verify_password }} \
+              -t molecule/verify -m round-trip-ok
+            wait
+            cat /tmp/mosquitto-verify.msg
+      register: mosquitto_verify_round_trip
+      changed_when: false
+
+    - name: Assert the authenticated round-trip
+      ansible.builtin.assert:
+        that:
+          - "'round-trip-ok' in mosquitto_verify_round_trip.stdout"
+        fail_msg: "The authenticated publish/subscribe round-trip delivered no message"
+
+    - name: Attempt an anonymous publish inside the container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - "{{ mosquitto_verify_container }}"
+          - mosquitto_pub
+          - -h
+          - "127.0.0.1"
+          - -p
+          - "1883"
+          - -t
+          - molecule/verify
+          - -m
+          - anonymous-attempt
+      register: mosquitto_verify_anonymous
+      failed_when: false
+      changed_when: false
+
+    - name: Assert the anonymous connect is refused
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_anonymous.rc != 0
+        fail_msg: "An anonymous publish was accepted by the broker"
