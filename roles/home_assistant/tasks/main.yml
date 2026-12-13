@@ -57,36 +57,19 @@
     pull: missing
   register: home_assistant_deploy_result
 
-- name: Wait for the Home Assistant web port
-  ansible.builtin.wait_for:
-    host: 127.0.0.1
-    port: "{{ home_assistant_port }}"
-    timeout: "{{ home_assistant_readiness_timeout }}"
-  when: >-
-    not ansible_check_mode or
-    (
-      not (home_assistant_deploy_result.skipped | default(false)) and
-      (home_assistant_deploy_result.actions | default([]) | length == 0)
-    )
+- name: Wait for Home Assistant to answer
+  when: not ansible_check_mode or not (home_assistant_deploy_result.changed | default(true))
   check_mode: false
-
-- name: Wait for the Home Assistant web UI response
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ home_assistant_port }}/"
-    method: GET
-    status_code: [200, 302]
-    follow_redirects: none
-    timeout: 5
-  register: home_assistant_readiness_response
-  retries: >-
-    {{ [((home_assistant_readiness_timeout | int + 9) // 10), 1] | max }}
-  delay: 5
-  until: home_assistant_readiness_response.status | default(0) in [200, 302]
-  changed_when: false
-  check_mode: false
-  when: >-
-    not ansible_check_mode or
-    (
-      not (home_assistant_deploy_result.skipped | default(false)) and
-      (home_assistant_deploy_result.actions | default([]) | length == 0)
-    )
+  block:
+    - name: Wait for the Home Assistant web UI response
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ home_assistant_port }}/"
+        method: GET
+        status_code: [200, 302]
+        follow_redirects: none
+        timeout: 5
+      register: home_assistant_readiness_response
+      retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+      delay: 5
+      until: home_assistant_readiness_response.status | default(0) in [200, 302]
+      changed_when: false
