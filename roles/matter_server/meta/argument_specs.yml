@@ -46,6 +46,7 @@ argument_specs:
       matter_server_log_level:
         type: str
         default: info
+        choices: [critical, error, warning, info, debug, verbose]
         description: >-
           Global log level. One of critical, error, warning, info, debug,
           verbose.
