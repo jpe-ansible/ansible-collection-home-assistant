@@ -28,9 +28,14 @@ and trailing whitespace is trimmed by `mosquitto_passwd`, so do not pad
 passwords with it.
 
 Re-running the role with the same users changes nothing: the role records a
-fingerprint of the user list and regenerates the password file only when the
-fingerprint or the file itself changes. Changing a password updates the entry
-and restarts the broker so the new credential applies immediately.
+SHA-512 crypt hash of a SHA-256 digest of the serialized user list, using
+100,000 rounds and a random 16-character lowercase-hex salt. The root-owned
+mode-0600 fingerprint and salt files are stored under `mosquitto_base_dir`.
+The hash remains testable against offline guesses, so protect both files and
+their backups as credential-sensitive data, and remove both when removing the
+role's state. The role regenerates the password file only when the fingerprint
+or the file itself changes. Changing a password updates the entry and
+restarts the broker so the new credential applies immediately.
 
 ## TLS listener
 

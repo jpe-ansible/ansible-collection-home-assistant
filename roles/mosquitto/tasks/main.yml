@@ -107,28 +107,122 @@
 # The users are rendered as plaintext only long enough to be hashed in place
 # inside the container: mosquitto_passwd -U rewrites the file with hashed
 # passwords and removes its own backup, so no plaintext survives the run. A
-# fingerprint of the user list keeps the block idempotent, because -U must
-# never run against a file that already holds hashes. If any step of that
-# window fails, the rescue removes the plaintext or partially hashed file so
-# no credentials are left on disk.
+# slow, salted fingerprint of the user list keeps the block idempotent,
+# because -U must never run against a file that already holds hashes. If any
+# step of that window fails, the rescue removes the plaintext or partially
+# hashed file so no credentials are left on disk.
 - name: Stat the Mosquitto password file
   ansible.builtin.stat:
     path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
   register: mosquitto_passwd_file
 
+- name: Stat the Mosquitto user fingerprint salt
+  ansible.builtin.stat:
+    path: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt"
+  register: mosquitto_users_fingerprint_salt_stat
+
+- name: Generate the Mosquitto user fingerprint salt
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - rand
+      - -hex
+      - "8"
+  register: mosquitto_users_fingerprint_salt_generated
+  changed_when: false
+  when:
+    - not mosquitto_users_fingerprint_salt_stat.stat.exists
+    - not ansible_check_mode
+  no_log: true
+
+- name: Store the Mosquitto user fingerprint salt
+  ansible.builtin.copy:
+    content: "{{ mosquitto_users_fingerprint_salt_generated.stdout }}"
+    dest: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt"
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+  when:
+    - not mosquitto_users_fingerprint_salt_stat.stat.exists
+    - not ansible_check_mode
+  no_log: true
+
+- name: Enforce root-only permissions on the Mosquitto user fingerprint salt
+  ansible.builtin.file:
+    path: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt"
+    state: file
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Read the stored Mosquitto user fingerprint salt
+  ansible.builtin.slurp:
+    src: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt"
+  register: mosquitto_users_fingerprint_salt_existing
+  when:
+    - mosquitto_users_fingerprint_salt_stat.stat.exists or not ansible_check_mode
+  no_log: true
+
+- name: Set the Mosquitto user fingerprint salt fact
+  ansible.builtin.set_fact:
+    mosquitto_users_fingerprint_salt_value: >-
+      {{ mosquitto_users_fingerprint_salt_existing.content | b64decode | trim }}
+  when:
+    - mosquitto_users_fingerprint_salt_stat.stat.exists or not ansible_check_mode
+  no_log: true
+
+- name: Validate the Mosquitto user fingerprint salt
+  ansible.builtin.assert:
+    that:
+      - mosquitto_users_fingerprint_salt_value is match('^[0-9a-f]{16}$')
+    fail_msg: >-
+      The Mosquitto user fingerprint salt must contain exactly 16 lowercase
+      hexadecimal characters. Restore it from backup or remove it together
+      with the fingerprint to let the role generate a new salt.
+    quiet: true
+  when: mosquitto_users_fingerprint_salt_value is defined
+  no_log: true
+
+- name: Stat the recorded Mosquitto user fingerprint
+  ansible.builtin.stat:
+    path: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
+  register: mosquitto_users_fingerprint_stat
+
+- name: Enforce root-only permissions on the recorded Mosquitto user fingerprint
+  ansible.builtin.file:
+    path: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
+    state: file
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
 - name: Read the recorded Mosquitto user fingerprint
   ansible.builtin.slurp:
     src: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
   register: mosquitto_users_fingerprint
-  failed_when: false
+  when: mosquitto_users_fingerprint_stat.stat.exists
+  no_log: true
+
+- name: Calculate the expected Mosquitto user fingerprint
+  ansible.builtin.set_fact:
+    mosquitto_users_fingerprint_expected: >-
+      {{ (mosquitto_users | to_json | hash('sha256'))
+         | password_hash('sha512', mosquitto_users_fingerprint_salt_value,
+                         rounds=100000) }}
+  when: mosquitto_users_fingerprint_salt_value is defined
   no_log: true
 
 - name: Work out whether the Mosquitto password file must be regenerated
   ansible.builtin.set_fact:
     mosquitto_passwd_stale: >-
       {{ not mosquitto_passwd_file.stat.exists
+         or mosquitto_users_fingerprint_salt_value is not defined
+         or not mosquitto_users_fingerprint_stat.stat.exists
          or (mosquitto_users_fingerprint.content | default('') | b64decode | trim)
-            != (mosquitto_users | to_json | hash('sha256')) }}
+            != (mosquitto_users_fingerprint_expected | default('')) }}
   no_log: true
 
 - name: Regenerate the Mosquitto password file
@@ -171,7 +265,7 @@
 
     - name: Record the Mosquitto user fingerprint
       ansible.builtin.copy:
-        content: "{{ mosquitto_users | to_json | hash('sha256') }}"
+        content: "{{ mosquitto_users_fingerprint_expected }}"
         dest: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
         owner: root
         group: root

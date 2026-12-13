@@ -22,9 +22,19 @@ container with `mosquitto_passwd -U`, so no plaintext survives the run:
         password: "{{ vault_example_password }}"
 ```
 
-The role keeps an unsalted SHA-256 fingerprint of the user list (root-only,
-mode 0600) to detect changes, so passwords should be long random values from a
-secret store, not memorable ones.
+To detect user changes, the role stores the SHA-512 crypt hash of the SHA-256
+digest of the serialized `{ name, password }` list in
+`{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint`. Ansible's
+`password_hash` filter uses 100,000 rounds and a random 16-character
+lowercase-hex salt, stored separately in
+`{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt`. Both files are
+owned by root with mode `0600`; the salt is reused on later runs. The hash is
+password-derived data that can still be tested against guesses offline, so
+protect both files and their backups as credential-sensitive data and remove
+both when removing the role's state.
+Ansible needs a `password_hash` backend on the control node. This repository
+pins `passlib` in [requirements-ci.txt](../../requirements-ci.txt) for Python
+environments without a built-in `crypt` implementation.
 
 The MQTT listener binds to `127.0.0.1:1883` by default, so only local clients
 on the same host can connect. Set `mosquitto_bind_address`, `mosquitto_port`
