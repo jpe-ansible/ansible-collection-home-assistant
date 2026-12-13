@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       esphome_config_dir:
         type: path
+        default: "{{ esphome_base_dir }}/config"
         description: >-
           ESPHome configuration directory, bind-mounted at /config. Holds the
           device YAML files and secrets.yaml with Wi-Fi credentials; the role

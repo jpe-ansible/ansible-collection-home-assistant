@@ -10,8 +10,8 @@
   ansible.builtin.assert:
     that:
       - >-
-        (esphome_username | default('') | length > 0)
-        == (esphome_password | default('') | length > 0)
+        (esphome_username | default('', true) | length > 0)
+        == (esphome_password | default('', true) | length > 0)
     fail_msg: >-
       esphome_username and esphome_password must be set together; the
       dashboard's basic auth requires both values.
@@ -60,4 +60,4 @@
     state: present
     pull: missing
   register: esphome_deploy_result
-  when: esphome_compose_stat.stat.exists or not (ansible_check_mode | default(false))
+  when: esphome_compose_stat.stat.exists

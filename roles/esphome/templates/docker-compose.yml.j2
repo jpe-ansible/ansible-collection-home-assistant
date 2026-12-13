@@ -10,14 +10,14 @@ services:
     network_mode: "host"
     volumes:
       - {{ ((esphome_config_dir | string) ~ ':/config') | to_json }}
-{% if (esphome_username | default('') | length > 0) or (esphome_timezone | length > 0) %}
+{% if (esphome_username | default('', true) | length > 0) or (esphome_timezone | default('', true) | length > 0) %}
     environment:
-{% if esphome_username | default('') | length > 0 %}
+{% if esphome_username | default('', true) | length > 0 %}
       # The dashboard's basic auth; upstream requires both values together.
       ESPHOME_USERNAME: {{ esphome_username | string | to_json }}
       ESPHOME_PASSWORD: {{ esphome_password | string | to_json }}
 {% endif %}
-{% if esphome_timezone | length > 0 %}
+{% if esphome_timezone | default('', true) | length > 0 %}
       TZ: {{ esphome_timezone | string | to_json }}
 {% endif %}
 {% endif %}

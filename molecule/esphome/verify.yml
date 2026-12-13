@@ -107,12 +107,12 @@
     - name: Read the marker file
       ansible.builtin.slurp:
         src: "{{ esphome_verify_marker }}"
-      register: esphome_verify_marker
+      register: esphome_verify_marker_content
 
     - name: Assert the marker file kept its contents
       ansible.builtin.assert:
         that:
-          - esphome_verify_marker.content | b64decode == esphome_verify_marker_expected
+          - esphome_verify_marker_content.content | b64decode == esphome_verify_marker_expected
         fail_msg: "the marker file in the config directory was rewritten"
 
     # The container must be running and must never have restarted: a restart
