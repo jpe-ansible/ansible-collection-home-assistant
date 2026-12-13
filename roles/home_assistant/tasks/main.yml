@@ -65,7 +65,10 @@
   when: not ansible_check_mode or home_assistant_compose_file.stat.exists
 
 - name: Wait for Home Assistant to answer
-  when: not ansible_check_mode or not (home_assistant_deploy_result.changed | default(true))
+  when: >-
+    not ansible_check_mode
+    or not (home_assistant_deploy_result.changed | default(true))
+    and home_assistant_deploy_result is not skipped
   check_mode: false
   block:
     - name: Wait for the Home Assistant web UI response
