@@ -1,5 +1,7 @@
 ---
+# A deploy that changed the project already started the container with the new configuration.
 - name: Restart mosquitto
   community.docker.docker_compose_v2:
     project_src: "{{ mosquitto_base_dir }}"
     state: restarted
+  when: mosquitto_deploy_result is defined and not (mosquitto_deploy_result.changed | default(false))
