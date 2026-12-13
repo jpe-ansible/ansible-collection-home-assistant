@@ -83,8 +83,9 @@
       ansible.builtin.assert:
         that:
           - mosquitto_verify_passwd_stat.stat.exists
+          - mosquitto_verify_passwd_stat.stat.uid == 1883
           - mosquitto_verify_passwd_stat.stat.mode == '0600'
-        fail_msg: "mosquitto.passwd missing or not root-only 0600"
+        fail_msg: "mosquitto.passwd must be owned by uid 1883 with mode 0600"
 
     - name: Read the password file
       ansible.builtin.slurp:
@@ -103,18 +104,18 @@
         mosquitto_verify_passwd_text: >-
           {{ mosquitto_verify_passwd_content.content | b64decode }}
 
-    - name: List the running containers
-      ansible.builtin.command: >-
-        docker ps --filter status=running
-        --format {% raw %}'{{ .Names }}'{% endraw %}
-      register: mosquitto_verify_ps
-      changed_when: false
+    - name: Inspect the Mosquitto container
+      community.docker.docker_container_info:
+        name: "{{ mosquitto_verify_container }}"
+      register: mosquitto_verify_container_info
 
-    - name: Assert the Mosquitto container is running
+    - name: Assert the Mosquitto container is running without restarts
       ansible.builtin.assert:
         that:
-          - mosquitto_verify_container in mosquitto_verify_ps.stdout_lines
-        fail_msg: "The mosquitto container is not running"
+          - mosquitto_verify_container_info.exists
+          - mosquitto_verify_container_info.container.State.Running
+          - mosquitto_verify_container_info.container.RestartCount == 0
+        fail_msg: "The mosquitto container is missing, stopped or has restarted"
 
     - name: Wait for the Mosquitto listener to answer on loopback
       ansible.builtin.wait_for:
