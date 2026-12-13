@@ -36,7 +36,8 @@ and restarts the broker so the new credential applies immediately.
 
 The TLS listener is off by default. Setting `mosquitto_tls_enabled: true`
 renders a second listener on `mosquitto_tls_port` (8883 by default) with
-`tls_version tlsv1.3`. `mosquitto_tls_ca`, `mosquitto_tls_cert` and
+`tls_version tlsv1.3`. It binds to `mosquitto_bind_address`, the same address
+as the plain listener. `mosquitto_tls_ca`, `mosquitto_tls_cert` and
 `mosquitto_tls_key` name files on the target; the role requires them to exist
 and mounts them read-only into the container at `/mosquitto/tls/`. TLS key
 exchange groups follow the image's OpenSSL defaults.

@@ -30,7 +30,8 @@ The MQTT listener binds to `127.0.0.1:1883` by default, so only local clients
 on the same host can connect. Set `mosquitto_bind_address`, `mosquitto_port`
 or `mosquitto_network_mode` with `mosquitto_ports` to serve other clients.
 
-An optional TLS listener is off by default. See
+An optional TLS listener is off by default and binds to the same
+`mosquitto_bind_address` as the plain listener. See
 [docs/mosquitto.md](../../docs/mosquitto.md) for the TLS variables and the
 authentication model.
 
