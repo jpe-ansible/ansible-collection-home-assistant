@@ -1,0 +1,28 @@
+{{ ansible_managed | comment }}
+# AirConnect, deployed by the jacobpevans.home_assistant.airconnect role.
+{#
+  AIRCAST_VAR and AIRUPNP_VAR pass extra runtime arguments to the aircast
+  and airupnp binaries; the literal kill disables the service. A disabled
+  service renders kill, an empty args string omits the variable (upstream
+  defaults), anything else renders the args string.
+#}
+{% set airconnect_aircast_var = 'kill' if not airconnect_aircast_enabled else (airconnect_aircast_args if (airconnect_aircast_args | default('', true) | length) > 0 else none) %}
+{% set airconnect_airupnp_var = 'kill' if not airconnect_airupnp_enabled else (airconnect_airupnp_args if (airconnect_airupnp_args | default('', true) | length) > 0 else none) %}
+services:
+  airconnect:
+    image: "{{ airconnect_image }}:{{ airconnect_version }}"
+    container_name: "{{ airconnect_container_name }}"
+    restart: "unless-stopped"
+    # AirPlay and its mDNS/SSDP discovery require the host network.
+    network_mode: "host"
+    volumes:
+      - "{{ airconnect_config_dir }}:/config"
+{% if airconnect_aircast_var is not none or airconnect_airupnp_var is not none %}
+    environment:
+{% if airconnect_aircast_var is not none %}
+      AIRCAST_VAR: {{ airconnect_aircast_var | to_json }}
+{% endif %}
+{% if airconnect_airupnp_var is not none %}
+      AIRUPNP_VAR: {{ airconnect_airupnp_var | to_json }}
+{% endif %}
+{% endif %}

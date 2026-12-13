@@ -1,0 +1,89 @@
+---
+# Verify the converged AirConnect deployment from inside the container: the
+# Compose file, the running container, and the AIRCAST_VAR=kill rendering
+# when aircast is disabled by a second converge.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    airconnect_verify_base_dir: /opt/airconnect
+    airconnect_verify_container: airconnect
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ airconnect_verify_base_dir }}/docker-compose.yml"
+      register: airconnect_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - airconnect_verify_compose_stat.stat.exists
+          - airconnect_verify_compose_stat.stat.mode == '0600'
+        fail_msg: "docker-compose.yml missing or not root-only 0600"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ airconnect_verify_base_dir }}/docker-compose.yml"
+      register: airconnect_verify_compose_content
+
+    - name: Assert the Compose wiring and the default environment
+      ansible.builtin.assert:
+        that:
+          - airconnect_verify_compose.services['airconnect'].image == '1activegeek/airconnect:1.12.5'
+          - airconnect_verify_compose.services['airconnect'].network_mode == 'host'
+          - airconnect_verify_compose.services['airconnect'].restart == 'unless-stopped'
+          - airconnect_verify_environment.AIRUPNP_VAR == '-l 1000:2000'
+          - "'AIRCAST_VAR' not in airconnect_verify_environment"
+        fail_msg: "docker-compose.yml is missing the expected wiring or default environment"
+      vars:
+        airconnect_verify_compose: >-
+          {{ airconnect_verify_compose_content.content | b64decode | from_yaml }}
+        airconnect_verify_environment: >-
+          {{ airconnect_verify_compose.services['airconnect'].environment }}
+
+    - name: Inspect the AirConnect container
+      ansible.builtin.command: >-
+        docker inspect {{ airconnect_verify_container }}
+      register: airconnect_verify_inspect
+      changed_when: false
+
+    - name: Assert the AirConnect container is running and never restarted
+      ansible.builtin.assert:
+        that:
+          - airconnect_verify_container_info.State.Running
+          - airconnect_verify_container_info.RestartCount == 0
+        fail_msg: "The airconnect container is not running or has restarted"
+      vars:
+        airconnect_verify_container_info: >-
+          {{ airconnect_verify_inspect.stdout | from_json | first }}
+
+    # Second converge case: with aircast disabled the template must render
+    # AIRCAST_VAR: "kill", which disables aircast inside the image, while
+    # airupnp keeps its default arguments.
+    - name: Converge again with aircast disabled
+      ansible.builtin.include_role:
+        name: airconnect
+      vars:
+        airconnect_aircast_enabled: false
+
+    - name: Read the re-rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ airconnect_verify_base_dir }}/docker-compose.yml"
+      register: airconnect_verify_compose_disabled_content
+
+    - name: Assert AIRCAST_VAR is kill when aircast is disabled
+      ansible.builtin.assert:
+        that:
+          - airconnect_verify_disabled_environment.AIRCAST_VAR == 'kill'
+          - airconnect_verify_disabled_environment.AIRUPNP_VAR == '-l 1000:2000'
+        fail_msg: "AIRCAST_VAR is not kill when airconnect_aircast_enabled is false"
+      vars:
+        airconnect_verify_disabled_compose: >-
+          {{ airconnect_verify_compose_disabled_content.content | b64decode | from_yaml }}
+        airconnect_verify_disabled_environment: >-
+          {{ airconnect_verify_disabled_compose.services['airconnect'].environment }}
