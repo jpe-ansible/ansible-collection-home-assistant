@@ -55,3 +55,21 @@
     project_src: "{{ home_assistant_base_dir }}"
     state: present
     pull: missing
+  register: home_assistant_deploy_result
+
+- name: Wait for Home Assistant to answer
+  when: not ansible_check_mode or not (home_assistant_deploy_result.changed | default(true))
+  check_mode: false
+  block:
+    - name: Wait for the Home Assistant web UI response
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ home_assistant_port }}/"
+        method: GET
+        status_code: [200, 302]
+        follow_redirects: none
+        timeout: 5
+      register: home_assistant_readiness_response
+      retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+      delay: 5
+      until: home_assistant_readiness_response.status | default(0) in [200, 302]
+      changed_when: false
