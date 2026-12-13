@@ -105,7 +105,7 @@
         state: directory
         owner: root
         group: root
-        mode: "0755"
+        mode: "0700"
 
     - name: Seed the dummy ring-mqtt state file
       ansible.builtin.copy:

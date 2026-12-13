@@ -22,6 +22,19 @@
       }
 
   tasks:
+    - name: Stat the data directory
+      ansible.builtin.stat:
+        path: "{{ ring_mqtt_verify_data_dir }}"
+      register: ring_mqtt_verify_data_dir_stat
+
+    - name: Assert the data directory is private
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_data_dir_stat.stat.exists
+          - ring_mqtt_verify_data_dir_stat.stat.isdir
+          - ring_mqtt_verify_data_dir_stat.stat.mode == '0700'
+        fail_msg: "ring-mqtt data directory missing or not private 0700"
+
     - name: Stat the rendered configuration
       ansible.builtin.stat:
         path: "{{ ring_mqtt_verify_data_dir }}/config.json"

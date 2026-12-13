@@ -11,7 +11,7 @@
     mode: "{{ item.mode }}"
   loop:
     - { path: "{{ ring_mqtt_base_dir }}", mode: "0755" }
-    - { path: "{{ ring_mqtt_data_dir }}", mode: "0755" }
+    - { path: "{{ ring_mqtt_data_dir }}", mode: "0700" }
   loop_control:
     label: "{{ item.path }}"
 
