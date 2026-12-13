@@ -6,7 +6,9 @@ readme: README.md
 authors:
   - jpe-ansible
 description: >-
-  Ansible collection that deploys Home Assistant Container with Docker Compose.
+  Ansible collection that deploys Home Assistant Container with Docker
+  Compose, with optional reverse-proxy http settings managed over the HTTP
+  configuration WebSocket API.
 license:
   - Apache-2.0
 dependencies:
