@@ -134,9 +134,10 @@
       - "8"
   register: mosquitto_users_fingerprint_salt_generated
   changed_when: false
+  # openssl rand only returns stdout, so the copy can preview its content.
+  check_mode: false
   when:
     - not mosquitto_users_fingerprint_salt_stat.stat.exists
-    - not ansible_check_mode
   no_log: true
 
 - name: Store the Mosquitto user fingerprint salt
@@ -147,9 +148,8 @@
     group: root
     mode: "0600"
     force: false
-  when:
-    - not mosquitto_users_fingerprint_salt_stat.stat.exists
-    - not ansible_check_mode
+  register: mosquitto_users_fingerprint_salt_written
+  when: not mosquitto_users_fingerprint_salt_stat.stat.exists
   no_log: true
 
 - name: Enforce root-only permissions on the Mosquitto user fingerprint salt
@@ -159,24 +159,32 @@
     owner: root
     group: root
     mode: "0600"
-  when:
-    - mosquitto_users_fingerprint_salt_stat.stat.exists or not ansible_check_mode
+  when: mosquitto_users_fingerprint_salt_stat.stat.exists
   no_log: true
+
+- name: Stat the stored Mosquitto user fingerprint salt after writing
+  ansible.builtin.stat:
+    path: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt"
+  register: mosquitto_users_fingerprint_salt_after_write_stat
+  check_mode: false
 
 - name: Read the stored Mosquitto user fingerprint salt
   ansible.builtin.slurp:
     src: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint.salt"
   register: mosquitto_users_fingerprint_salt_existing
-  when:
-    - mosquitto_users_fingerprint_salt_stat.stat.exists or not ansible_check_mode
+  when: >-
+    mosquitto_users_fingerprint_salt_stat.stat.exists
+    or (
+      not (mosquitto_users_fingerprint_salt_written.skipped | default(false))
+      and mosquitto_users_fingerprint_salt_after_write_stat.stat.exists
+    )
   no_log: true
 
 - name: Set the Mosquitto user fingerprint salt fact
   ansible.builtin.set_fact:
     mosquitto_users_fingerprint_salt_value: >-
       {{ mosquitto_users_fingerprint_salt_existing.content | b64decode | trim }}
-  when:
-    - mosquitto_users_fingerprint_salt_stat.stat.exists or not ansible_check_mode
+  when: not (mosquitto_users_fingerprint_salt_existing.skipped | default(false))
   no_log: true
 
 - name: Validate the Mosquitto user fingerprint salt
@@ -241,9 +249,7 @@
   changed_when: true
 
 - name: Regenerate the Mosquitto password file
-  when:
-    - mosquitto_passwd_stale | bool
-    - not ansible_check_mode
+  when: mosquitto_passwd_stale | bool
   block:
     - name: Render the Mosquitto password file
       ansible.builtin.template:
@@ -266,10 +272,15 @@
           - mosquitto_passwd
           - -U
           - /mosquitto/config/mosquitto.passwd
-      when: not ansible_check_mode
       no_log: true
       changed_when: true
       notify: Restart mosquitto
+
+    - name: Stat the Mosquitto password file after hashing
+      ansible.builtin.stat:
+        path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+      register: mosquitto_passwd_file_after_hash
+      check_mode: false
 
     - name: Set the Mosquitto password file ownership and mode
       ansible.builtin.file:
@@ -277,7 +288,7 @@
         owner: "{{ mosquitto_uid }}"
         group: "{{ mosquitto_gid }}"
         mode: "0600"
-      when: not ansible_check_mode
+      when: mosquitto_passwd_file_after_hash.stat.exists
       no_log: true
 
     - name: Record the Mosquitto user fingerprint
@@ -287,6 +298,7 @@
         owner: root
         group: root
         mode: "0600"
+      when: mosquitto_users_fingerprint_expected is defined
       no_log: true
 
   rescue:
@@ -329,4 +341,4 @@
     state: present
     pull: missing
   register: mosquitto_deploy_result
-  when: not ansible_check_mode or mosquitto_compose_file_stat.stat.exists
+  when: mosquitto_compose_file_stat.stat.exists
