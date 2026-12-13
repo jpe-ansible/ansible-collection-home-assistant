@@ -21,5 +21,10 @@ renders an `http` package into `<config>/packages/http.yaml`; Home Assistant
 loads it once `configuration.yaml` includes the packages directory. See
 [docs/reverse-proxy.md](../../docs/reverse-proxy.md).
 
+After deploying, the role waits for Home Assistant to answer on its web port.
+Set `home_assistant_port` to change the port used by the readiness check
+(default `8123`), and `home_assistant_readiness_timeout` to change how long it
+waits for the port and an HTTP 200 or 302 response (default `300` seconds).
+
 Every role variable is documented in
 [meta/argument_specs.yml](meta/argument_specs.yml).

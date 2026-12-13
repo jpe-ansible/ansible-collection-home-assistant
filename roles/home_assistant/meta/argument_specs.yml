@@ -54,6 +54,17 @@ argument_specs:
         description: >-
           Host devices passed through to the container, for example
           /dev/ttyUSB0 for a Zigbee or Z-Wave stick.
+      home_assistant_port:
+        type: int
+        default: 8123
+        description: >-
+          Port Home Assistant serves its web UI on; used for the readiness
+          check.
+      home_assistant_readiness_timeout:
+        type: int
+        default: 300
+        description: >-
+          Seconds to wait for the port and a 200/302 response.
       home_assistant_timezone:
         type: str
         default: UTC
