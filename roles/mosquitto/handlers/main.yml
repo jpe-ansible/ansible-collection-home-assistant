@@ -4,4 +4,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ mosquitto_base_dir }}"
     state: restarted
-  when: mosquitto_deploy_result is defined and not (mosquitto_deploy_result.changed | default(false))
+  when: >-
+    mosquitto_deploy_result is defined
+    and mosquitto_deploy_result is not changed
+    and mosquitto_deploy_result is not skipped
