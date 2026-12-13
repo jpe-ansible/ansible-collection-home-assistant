@@ -8,4 +8,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ esphome_base_dir }}"
     state: restarted
-  when: esphome_deploy_result is defined and not (esphome_deploy_result.changed | default(false))
+  when:
+    - esphome_deploy_result is defined
+    - esphome_deploy_result is not changed
+    - esphome_deploy_result is not skipped
