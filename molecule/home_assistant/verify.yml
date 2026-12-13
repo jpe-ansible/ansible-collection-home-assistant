@@ -87,6 +87,19 @@
           - home_assistant_verify_container in home_assistant_verify_ps.stdout_lines
         fail_msg: "The home-assistant container is not running"
 
+    - name: Inspect the Home Assistant container
+      community.docker.docker_container_info:
+        name: "{{ home_assistant_verify_container }}"
+      register: home_assistant_verify_container_info
+
+    - name: Assert the Home Assistant container is running without restarts
+      ansible.builtin.assert:
+        that:
+          - home_assistant_verify_container_info.exists
+          - home_assistant_verify_container_info.container.State.Running
+          - home_assistant_verify_container_info.container.RestartCount == 0
+        fail_msg: "The home-assistant container is missing, stopped or has restarted"
+
     - name: Probe the Home Assistant web port from inside the container
       ansible.builtin.uri:
         url: http://127.0.0.1:8123/

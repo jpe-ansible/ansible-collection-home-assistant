@@ -25,11 +25,14 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
       molecule: true
-      molecule_scenarios: '["home_assistant", "wyoming"]'
+      molecule_scenarios: '["home_assistant", "ring_mqtt", "wyoming"]'
       molecule_scenario_filters: |
         home_assistant:
           - 'roles/home_assistant/**'
           - 'molecule/home_assistant/**'
+        ring_mqtt:
+          - 'roles/ring_mqtt/**'
+          - 'molecule/ring_mqtt/**'
         wyoming:
           - 'roles/wyoming/**'
           - 'molecule/wyoming/**'
