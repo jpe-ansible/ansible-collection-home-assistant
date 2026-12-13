@@ -2,9 +2,9 @@
 # Molecule scenario for the esphome role. A single privileged systemd
 # container installs Docker Engine and the Compose plugin in prepare, the role
 # renders the Compose project, and converge deploys the pinned ESPHome release
-# for real. The container pulls its image from ghcr.io, and prepare installs
-# the Docker SDK for Python from PyPI for the verify step, so the runner needs
-# outbound access to download.docker.com, mirror.gcr.io, ghcr.io and pypi.org.
+# for real. The shared prepare task installs Docker Engine and the Compose
+# plugin with python3-requests for community.docker, so the runner needs
+# outbound access to download.docker.com, mirror.gcr.io and ghcr.io.
 # The volume gives the inner Docker a real filesystem because overlay on overlay cannot extract image layers.
 #
 # No real secrets: the scenario sets dummy dashboard credentials.
