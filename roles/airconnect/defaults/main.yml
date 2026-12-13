@@ -1,0 +1,36 @@
+---
+# AirConnect, the AirPlay bridge, behind Docker Compose. The role renders a
+# Compose project under airconnect_base_dir and applies it with
+# community.docker.docker_compose_v2. It assumes a running Docker daemon on
+# the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=1activegeek/airconnect
+airconnect_version: "1.12.5"
+airconnect_image: 1activegeek/airconnect
+
+# --- Paths ---------------------------------------------------------------------
+airconnect_base_dir: /opt/airconnect
+airconnect_config_dir: "{{ airconnect_base_dir }}/config"
+
+# --- Container -----------------------------------------------------------------
+airconnect_container_name: airconnect
+# The image is LinuxServer.io-based: s6 runs it as root, but the init
+# chowns the mounted /config directory to abc:abc (uid/gid 911) on every
+# start, which the directory task accounts for. AirPlay and the mDNS/SSDP
+# discovery it depends on need the host network, so the template always
+# pins network_mode: "host"; it is not a variable.
+
+# --- Services ------------------------------------------------------------------
+# The image runs aircast (Chromecast players) and airupnp (UPnP/DLNA and
+# Sonos players) as AirPlay targets. AIRCAST_VAR and AIRUPNP_VAR pass extra
+# runtime arguments to each binary; setting either to the literal kill
+# disables that service, which is what the role renders when the matching
+# enabled flag is false. At least one service must stay enabled.
+airconnect_aircast_enabled: true
+airconnect_airupnp_enabled: true
+# Empty means the upstream default arguments. When changing
+# airconnect_airupnp_args from its default, upstream requires including
+# -l 1000:2000 for Sonos and Heos players.
+airconnect_aircast_args: ""
+airconnect_airupnp_args: "-l 1000:2000"

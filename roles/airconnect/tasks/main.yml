@@ -1,0 +1,76 @@
+---
+# AirConnect, the AirPlay bridge, behind Docker Compose. The role assumes a
+# running Docker daemon on the target; it does not install or configure
+# Docker.
+
+# A container with neither player would bridge nothing, so refuse the
+# combination early with an actionable message.
+- name: Assert at least one AirPlay service is enabled
+  ansible.builtin.assert:
+    that:
+      - airconnect_aircast_enabled or airconnect_airupnp_enabled
+    fail_msg: >-
+      airconnect_aircast_enabled and airconnect_airupnp_enabled are both
+      false. Enable at least one of the aircast (Chromecast) and airupnp
+      (UPnP/Sonos) services; disabling both would leave AirConnect with no
+      players.
+    quiet: true
+
+# The role never deletes or overwrites a config.xml the user placed in the
+# config directory; it only makes sure the directories exist.
+#
+# The image is built on the LinuxServer.io lsiobase base, whose init
+# chowns the mounted /config directory to abc:abc (uid/gid 911, the image
+# default) on every start. The role therefore declares that ownership on
+# the config directory instead of fighting the container over root:root;
+# the base directory is never mounted and stays root-owned. The container
+# never changes modes, so both directories stay 0755.
+- name: Create AirConnect directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ airconnect_base_dir }}", owner: root, group: root, mode: "0755" }
+    - { path: "{{ airconnect_config_dir }}", owner: 911, group: 911, mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The Compose file can carry user-provided runtime arguments, so it stays
+# root-only and the task output is hidden.
+- name: Render the AirConnect Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ airconnect_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  register: airconnect_compose_render
+  no_log: true
+
+# In check mode the template task above writes nothing, so a first deploy
+# has no Compose file to apply. Stat the file with check_mode: false and
+# only deploy when it already exists; the guard reads the stat and render
+# results rather than ansible_check_mode, which a play-level check_mode
+# leaves false.
+- name: Stat the AirConnect Compose file
+  ansible.builtin.stat:
+    path: "{{ airconnect_base_dir }}/docker-compose.yml"
+  register: airconnect_compose_file
+  check_mode: false
+
+- name: Deploy AirConnect with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ airconnect_base_dir }}"
+    state: present
+    pull: missing
+  when:
+    - airconnect_compose_file.stat.exists
+    - not (airconnect_compose_render.skipped | default(false))
+  register: airconnect_deploy_result
+
+# The role renders no configuration file into the container, so there is
+# nothing for a restart handler to reload: Compose recreates the container
+# itself whenever the Compose file changes.

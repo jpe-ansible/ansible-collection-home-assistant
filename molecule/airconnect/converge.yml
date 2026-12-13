@@ -1,0 +1,28 @@
+---
+- name: Check-mode converge the airconnect role on the fresh host
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  tasks:
+    - name: Include airconnect role
+      ansible.builtin.include_role:
+        name: airconnect
+
+# Converge the airconnect role on one container. Docker Engine is installed
+# in prepare, so the Compose deploy and the container start run for real.
+# The role's defaults enable both services, so verify asserts the default
+# environment (AIRUPNP_VAR set, AIRCAST_VAR omitted) and then re-converges
+# with aircast disabled to check the kill rendering.
+#
+# No secrets: the scenario sets none, and the role reads none.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Include airconnect role
+      ansible.builtin.include_role:
+        name: airconnect
