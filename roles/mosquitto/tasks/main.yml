@@ -155,7 +155,7 @@
     owner: "{{ mosquitto_uid }}"
     group: "{{ mosquitto_gid }}"
     mode: "0600"
-  when: mosquitto_passwd_stale | bool
+  when: mosquitto_passwd_stale | bool and not ansible_check_mode
   no_log: true
 
 - name: Record the Mosquitto user fingerprint
