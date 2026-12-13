@@ -33,6 +33,8 @@ mosquitto_restart_policy: unless-stopped
 # clients on the same host can connect.
 mosquitto_port: 1883
 mosquitto_bind_address: 127.0.0.1
+mosquitto_max_connections: 1000
+mosquitto_message_size_limit: 1048576
 
 # --- Authentication ------------------------------------------------------------
 # mosquitto_users has no default: supply a non-empty list of { name, password }

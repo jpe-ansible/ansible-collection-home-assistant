@@ -6,6 +6,9 @@
 listener {{ mosquitto_port }} {{ mosquitto_bind_address }}
 allow_anonymous false
 password_file /mosquitto/config/mosquitto.passwd
+max_connections {{ mosquitto_max_connections }}
+message_size_limit {{ mosquitto_message_size_limit }}
+connection_messages false
 persistence true
 persistence_location /mosquitto/data/
 log_dest stdout

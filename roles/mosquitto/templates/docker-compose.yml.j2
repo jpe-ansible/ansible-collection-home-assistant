@@ -6,6 +6,11 @@ services:
     container_name: "{{ mosquitto_container_name }}"
     restart: "{{ mosquitto_restart_policy }}"
     network_mode: "{{ mosquitto_network_mode }}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       PUID: "{{ mosquitto_uid }}"
       PGID: "{{ mosquitto_gid }}"

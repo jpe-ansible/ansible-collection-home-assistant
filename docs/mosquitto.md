@@ -13,6 +13,11 @@ the same host can connect. `mosquitto_port` and `mosquitto_bind_address` move
 the listener; any other `mosquitto_network_mode` value publishes
 `mosquitto_ports` instead of host networking.
 
+Each listener allows at most `mosquitto_max_connections` clients (1000 by
+default) and accepts messages up to `mosquitto_message_size_limit` bytes
+(1 MiB by default). The Compose service rotates its JSON stdout logs at 10 MiB
+and retains three files.
+
 ## Authentication
 
 `mosquitto_users` is required: a non-empty list of `{ name, password }`

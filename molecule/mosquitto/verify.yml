@@ -53,6 +53,9 @@
           - mosquitto_verify_compose.services.mosquitto.image.startswith(mosquitto_verify_image)
           - mosquitto_verify_compose.services.mosquitto.network_mode == 'host'
           - mosquitto_verify_compose.services.mosquitto.restart == 'unless-stopped'
+          - mosquitto_verify_compose.services.mosquitto.logging.driver == 'json-file'
+          - mosquitto_verify_compose.services.mosquitto.logging.options['max-size'] == '10m'
+          - mosquitto_verify_compose.services.mosquitto.logging.options['max-file'] == '3'
           - >-
             '{{ mosquitto_verify_base_dir }}/config:/mosquitto/config' in
             mosquitto_verify_compose.services.mosquitto.volumes
@@ -82,6 +85,9 @@
           - "'listener 1883 127.0.0.1' in mosquitto_verify_conf_text"
           - "'allow_anonymous false' in mosquitto_verify_conf_text"
           - "'password_file /mosquitto/config/mosquitto.passwd' in mosquitto_verify_conf_text"
+          - "'max_connections 1000' in mosquitto_verify_conf_text"
+          - "'message_size_limit 1048576' in mosquitto_verify_conf_text"
+          - "'connection_messages false' in mosquitto_verify_conf_text"
           - "'persistence true' in mosquitto_verify_conf_text"
           - "'persistence_location /mosquitto/data/' in mosquitto_verify_conf_text"
           - "'log_dest stdout' in mosquitto_verify_conf_text"

@@ -39,6 +39,10 @@ environments without a built-in `crypt` implementation.
 The MQTT listener binds to `127.0.0.1:1883` by default, so only local clients
 on the same host can connect. Set `mosquitto_bind_address`, `mosquitto_port`
 or `mosquitto_network_mode` with `mosquitto_ports` to serve other clients.
+Each listener allows up to `mosquitto_max_connections` clients (default
+`1000`) and accepts messages up to `mosquitto_message_size_limit` bytes
+(default `1048576`, or 1 MiB). The Compose service rotates its JSON stdout logs
+at 10 MiB and keeps three files.
 
 An optional TLS listener is off by default and binds to the same
 `mosquitto_bind_address` as the plain listener. See
