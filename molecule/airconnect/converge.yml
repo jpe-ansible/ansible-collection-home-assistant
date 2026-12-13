@@ -1,0 +1,18 @@
+---
+# Converge the airconnect role on one container. Docker Engine is installed in
+# prepare, so the Compose deploy and the container start run for real. The
+# defaults are converged as-is: both players enabled, airupnp carrying its
+# -l 1000:2000 default. The airconnect_aircast_enabled false case is
+# re-converged and asserted in verify, so the kill rendering needs no second
+# scenario.
+#
+# No secrets: the scenario sets none, and the role reads none.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Include airconnect role
+      ansible.builtin.include_role:
+        name: airconnect
