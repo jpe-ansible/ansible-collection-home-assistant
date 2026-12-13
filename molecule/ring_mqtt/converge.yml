@@ -1,0 +1,28 @@
+---
+# Converge the ring_mqtt role on one container. Docker Engine is installed in
+# prepare, so the config render, the Compose deploy, the container start and
+# the restart handler all run for real. The broker address is a documentation
+# range (RFC 5737) with dummy credentials; no broker listens there, and the
+# container is expected to log that it has no Ring token and serve the web UI
+# on port 55123.
+#
+# No real secrets: the dummy values below are placeholders, not credentials.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    # Documentation range and dummy values, not deployment values.
+    ring_mqtt_mqtt_host: 192.0.2.10
+    ring_mqtt_mqtt_port: 1883
+    ring_mqtt_mqtt_user: ring-mqtt-test
+    ring_mqtt_mqtt_password: "dummy+p@ss/word:1"
+    ring_mqtt_livestream_user: rtsp-test
+    ring_mqtt_livestream_pass: rtsp-dummy-password
+    ring_mqtt_disarm_code: "1234"
+
+  tasks:
+    - name: Include ring_mqtt role
+      ansible.builtin.include_role:
+        name: ring_mqtt
