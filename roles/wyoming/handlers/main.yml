@@ -1,0 +1,9 @@
+---
+- name: Restart wyoming
+  community.docker.docker_compose_v2:
+    project_src: "{{ wyoming_base_dir }}"
+    state: restarted
+  when:
+    - wyoming_deploy_result is defined
+    - wyoming_deploy_result is not changed
+    - wyoming_deploy_result is not skipped
