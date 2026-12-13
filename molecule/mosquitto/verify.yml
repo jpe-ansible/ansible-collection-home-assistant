@@ -16,11 +16,18 @@
     mosquitto_verify_container: mosquitto
     mosquitto_verify_image: eclipse-mosquitto
     mosquitto_verify_password_file: /opt/mosquitto/config/mosquitto.passwd
+    mosquitto_verify_fingerprint_file: /opt/mosquitto/.mosquitto-users.fingerprint
+    mosquitto_verify_fingerprint_salt_file: /opt/mosquitto/.mosquitto-users.fingerprint.salt
     # The documentation-only test users from converge.yml.
     mosquitto_verify_user: molecule-publisher
     mosquitto_verify_password: molecule-publisher-doc-only
     mosquitto_verify_other_user: molecule-subscriber
     mosquitto_verify_other_password: molecule-subscriber-doc-only
+    mosquitto_verify_users:
+      - name: molecule-publisher
+        password: molecule-publisher-doc-only
+      - name: molecule-subscriber
+        password: molecule-subscriber-doc-only
 
   tasks:
     - name: Stat the rendered Compose file
@@ -101,6 +108,7 @@
       ansible.builtin.slurp:
         src: "{{ mosquitto_verify_password_file }}"
       register: mosquitto_verify_passwd_content
+      no_log: true
 
     - name: Assert the password file carries the users, hashed
       ansible.builtin.assert:
@@ -113,6 +121,63 @@
       vars:
         mosquitto_verify_passwd_text: >-
           {{ mosquitto_verify_passwd_content.content | b64decode }}
+      no_log: true
+
+    - name: Stat the stored fingerprint salt
+      ansible.builtin.stat:
+        path: "{{ mosquitto_verify_fingerprint_salt_file }}"
+      register: mosquitto_verify_fingerprint_salt_stat
+      no_log: true
+
+    - name: Assert the fingerprint salt has root-only permissions
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_fingerprint_salt_stat.stat.exists
+          - mosquitto_verify_fingerprint_salt_stat.stat.uid == 0
+          - mosquitto_verify_fingerprint_salt_stat.stat.mode == '0600'
+        fail_msg: "The fingerprint salt is missing or not root-only 0600"
+      no_log: true
+
+    - name: Read the stored fingerprint salt
+      ansible.builtin.slurp:
+        src: "{{ mosquitto_verify_fingerprint_salt_file }}"
+      register: mosquitto_verify_fingerprint_salt_content
+      no_log: true
+
+    - name: Stat the stored fingerprint
+      ansible.builtin.stat:
+        path: "{{ mosquitto_verify_fingerprint_file }}"
+      register: mosquitto_verify_fingerprint_stat
+      no_log: true
+
+    - name: Assert the fingerprint has root-only permissions
+      ansible.builtin.assert:
+        that:
+          - mosquitto_verify_fingerprint_stat.stat.exists
+          - mosquitto_verify_fingerprint_stat.stat.uid == 0
+          - mosquitto_verify_fingerprint_stat.stat.mode == '0600'
+        fail_msg: "The fingerprint is missing or not root-only 0600"
+      no_log: true
+
+    - name: Read the stored fingerprint
+      ansible.builtin.slurp:
+        src: "{{ mosquitto_verify_fingerprint_file }}"
+      register: mosquitto_verify_fingerprint_content
+      no_log: true
+
+    - name: Assert the stored fingerprint uses the recorded salt and slow hash
+      ansible.builtin.assert:
+        that:
+          - >-
+            (mosquitto_verify_fingerprint_content.content | b64decode | trim)
+            == ((mosquitto_verify_users | to_json | hash('sha256'))
+                | password_hash('sha512', mosquitto_verify_salt, rounds=100000))
+          - mosquitto_verify_salt is match('^[0-9a-f]{16}$')
+        fail_msg: "The fingerprint does not match its salted SHA-512 value"
+      vars:
+        mosquitto_verify_salt: >-
+          {{ mosquitto_verify_fingerprint_salt_content.content | b64decode | trim }}
+      no_log: true
 
     - name: Inspect the Mosquitto container
       community.docker.docker_container_info:
@@ -133,30 +198,38 @@
         port: 1883
         timeout: 60
 
+    # The Mosquitto CLI clients accept passwords only through -P, not an
+    # environment variable or password file. Feed the value through stdin to
+    # the container shell, then suppress the command result with no_log.
     - name: Round-trip an authenticated publish and subscribe inside the container
       ansible.builtin.command:
         argv:
           - docker
           - exec
+          - -i
           - "{{ mosquitto_verify_container }}"
           - sh
           - -c
           - |
             set -e
+            IFS= read -r MOSQUITTO_VERIFY_PASSWORD
+            export MOSQUITTO_VERIFY_PASSWORD
             mosquitto_sub -h 127.0.0.1 -p 1883 \
               -u {{ mosquitto_verify_user }} \
-              -P {{ mosquitto_verify_password }} \
+              -P "$MOSQUITTO_VERIFY_PASSWORD" \
               -t molecule/verify -C 1 -W 30 \
               > /tmp/mosquitto-verify.msg &
             sleep 2
             mosquitto_pub -h 127.0.0.1 -p 1883 \
               -u {{ mosquitto_verify_user }} \
-              -P {{ mosquitto_verify_password }} \
+              -P "$MOSQUITTO_VERIFY_PASSWORD" \
               -t molecule/verify -m round-trip-ok
             wait
             cat /tmp/mosquitto-verify.msg
+        stdin: "{{ mosquitto_verify_password }}"
       register: mosquitto_verify_round_trip
       changed_when: false
+      no_log: true
 
     - name: Assert the authenticated round-trip
       ansible.builtin.assert:
