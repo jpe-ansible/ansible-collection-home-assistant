@@ -1,0 +1,119 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy Eclipse Mosquitto with Docker Compose.
+    options:
+      mosquitto_image:
+        type: str
+        default: eclipse-mosquitto
+        description: Mosquitto image repository.
+      mosquitto_version:
+        type: str
+        default: "2.1.4-alpine"
+        description: Mosquitto image tag to deploy.
+      mosquitto_base_dir:
+        type: path
+        default: /opt/mosquitto
+        description: Directory holding the Docker Compose project.
+      mosquitto_config_dir:
+        type: path
+        description: >-
+          Mosquitto configuration directory, bind-mounted at
+          /mosquitto/config. Defaults to a config directory inside the Compose
+          project directory.
+      mosquitto_data_dir:
+        type: path
+        description: >-
+          Mosquitto data directory, bind-mounted at /mosquitto/data. Defaults
+          to a data directory inside the Compose project directory.
+      mosquitto_log_dir:
+        type: path
+        description: >-
+          Mosquitto log directory, bind-mounted at /mosquitto/log. Defaults to
+          a log directory inside the Compose project directory.
+      mosquitto_container_name:
+        type: str
+        default: mosquitto
+        description: Name of the Mosquitto container.
+      mosquitto_uid:
+        type: int
+        default: 1883
+        description: >-
+          UID the broker runs as inside the image; files it reads or writes
+          are owned by it.
+      mosquitto_gid:
+        type: int
+        default: 1883
+        description: >-
+          GID the broker runs as inside the image; files it reads or writes
+          are owned by it.
+      mosquitto_network_mode:
+        type: str
+        default: host
+        description: >-
+          Docker network mode for the container. host keeps the broker on the
+          host's network stack; any other value publishes mosquitto_ports.
+      mosquitto_ports:
+        type: list
+        elements: str
+        default: ["1883:1883"]
+        description: >-
+          Published ports, used only when mosquitto_network_mode is not host.
+      mosquitto_restart_policy:
+        type: str
+        default: unless-stopped
+        description: Docker restart policy for the container.
+      mosquitto_port:
+        type: int
+        default: 1883
+        description: TCP port the MQTT listener binds.
+      mosquitto_bind_address:
+        type: str
+        default: 127.0.0.1
+        description: >-
+          Address the MQTT listener binds. The loopback default admits only
+          local clients on the same host.
+      mosquitto_max_connections:
+        type: int
+        default: 1000
+        description: Maximum number of clients allowed on each listener.
+      mosquitto_message_size_limit:
+        type: int
+        default: 1048576
+        description: Maximum MQTT message payload size in bytes (1 MiB).
+      mosquitto_users:
+        type: list
+        elements: dict
+        required: true
+        no_log: true
+        description: >-
+          Broker users as a non-empty list of { name, password } entries. The
+          role renders them into a password file and hashes it inside the
+          container with mosquitto_passwd -U, so no plaintext survives the
+          run. Names and passwords must not contain ":".
+      mosquitto_tls_enabled:
+        type: bool
+        default: false
+        description: Whether to render an additional TLS listener.
+      mosquitto_tls_port:
+        type: int
+        default: 8883
+        description: TCP port the TLS listener binds.
+      mosquitto_tls_ca:
+        type: str
+        default: ""
+        description: >-
+          CA certificate file on the target, mounted read-only into the
+          container. Required when mosquitto_tls_enabled is true.
+      mosquitto_tls_cert:
+        type: str
+        default: ""
+        description: >-
+          Certificate file on the target, mounted read-only into the
+          container. Required when mosquitto_tls_enabled is true.
+      mosquitto_tls_key:
+        type: str
+        default: ""
+        description: >-
+          Private key file on the target, mounted read-only into the
+          container. Required when mosquitto_tls_enabled is true.

@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  author: jpe-ansible
+  description: >-
+    Eclipse Mosquitto deployed with Docker Compose, with password-file
+    authentication and an optional TLS listener.
+  license: Apache-2.0
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - mosquitto
+    - mqtt
+    - docker
+    - compose
+    - selfhosted
+dependencies: []

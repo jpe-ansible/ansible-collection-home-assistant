@@ -1,0 +1,54 @@
+---
+# Eclipse Mosquitto behind Docker Compose. The role renders a Compose
+# project under mosquitto_base_dir and applies it with
+# community.docker.docker_compose_v2. It assumes a running Docker daemon on
+# the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=eclipse-mosquitto
+mosquitto_version: "2.1.4-alpine"
+mosquitto_image: eclipse-mosquitto
+
+# --- Paths ---------------------------------------------------------------------
+mosquitto_base_dir: /opt/mosquitto
+mosquitto_config_dir: "{{ mosquitto_base_dir }}/config"
+mosquitto_data_dir: "{{ mosquitto_base_dir }}/data"
+mosquitto_log_dir: "{{ mosquitto_base_dir }}/log"
+
+# --- Container -----------------------------------------------------------------
+mosquitto_container_name: mosquitto
+# The broker's uid and gid inside the image. Files it reads or writes are
+# owned by this identity.
+mosquitto_uid: 1883
+mosquitto_gid: 1883
+# host networking keeps the broker on the host's network stack directly; any
+# other value turns mosquitto_ports into published port mappings.
+mosquitto_network_mode: host
+mosquitto_ports:
+  - "1883:1883"
+mosquitto_restart_policy: unless-stopped
+
+# --- Listener ------------------------------------------------------------------
+# The listener binds to the loopback interface by default, so only local
+# clients on the same host can connect.
+mosquitto_port: 1883
+mosquitto_bind_address: 127.0.0.1
+mosquitto_max_connections: 1000
+mosquitto_message_size_limit: 1048576
+
+# --- Authentication ------------------------------------------------------------
+# mosquitto_users has no default: supply a non-empty list of { name, password }
+# entries. The role renders them into a password file, hashes it inside the
+# container with mosquitto_passwd -U, and keeps no plaintext on disk after the
+# run. Names and passwords must not contain ":".
+
+# --- TLS -------------------------------------------------------------------------
+# Optional TLS listener, off by default. When enabled, mosquitto_tls_ca,
+# mosquitto_tls_cert and mosquitto_tls_key must name existing files on the
+# target; they are mounted read-only into the container. TLS key exchange
+# groups follow the image's OpenSSL defaults.
+mosquitto_tls_enabled: false
+mosquitto_tls_port: 8883
+mosquitto_tls_ca: ""
+mosquitto_tls_cert: ""
+mosquitto_tls_key: ""
