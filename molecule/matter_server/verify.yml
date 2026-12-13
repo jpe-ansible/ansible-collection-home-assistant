@@ -125,6 +125,20 @@
           - matter_server_verify_container in matter_server_verify_ps.stdout_lines
         fail_msg: "The matter-server container is not running"
 
+    - name: Inspect the Matter Server container
+      community.docker.docker_container_info:
+        name: "{{ matter_server_verify_container }}"
+      register: matter_server_verify_container_info
+
+    - name: Assert the Matter Server container is running without restarts
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_container_info.container.State.Running == true
+          - matter_server_verify_container_info.container.RestartCount == 0
+        fail_msg: >-
+          The {{ matter_server_verify_container }} container is not running
+          or has restarted
+
     # The server answers plain HTTP GETs on its WebSocket port as well,
     # including the read-only /info endpoint. It fetches PAA root
     # certificates before it starts serving, so the probe retries for a while.
