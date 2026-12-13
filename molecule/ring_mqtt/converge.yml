@@ -1,4 +1,25 @@
 ---
+- name: Check-mode converge the ring_mqtt role on the fresh host
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  vars:
+    # Documentation range and dummy values, not deployment values.
+    ring_mqtt_mqtt_host: 192.0.2.10
+    ring_mqtt_mqtt_port: 1883
+    ring_mqtt_mqtt_user: ring-mqtt-test
+    ring_mqtt_mqtt_password: 'not@a:real password'
+    ring_mqtt_enable_modes: true
+    ring_mqtt_location_ids:
+      - 11111111-2222-3333-4444-555555555555
+
+  tasks:
+    - name: Include ring_mqtt role
+      ansible.builtin.include_role:
+        name: ring_mqtt
+
 # Converge the ring_mqtt role on one container. Docker Engine is installed in
 # prepare, so the Compose deploy and the container start run for real. The
 # broker address is a documentation range (RFC 5737) with dummy credentials;
