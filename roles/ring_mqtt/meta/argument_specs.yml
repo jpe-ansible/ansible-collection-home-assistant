@@ -1,0 +1,115 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy ring-mqtt with Docker Compose.
+    options:
+      ring_mqtt_image:
+        type: str
+        default: tsightler/ring-mqtt
+        description: ring-mqtt image repository.
+      ring_mqtt_version:
+        type: str
+        default: "5.9.3"
+        description: ring-mqtt image tag to deploy.
+      ring_mqtt_base_dir:
+        type: path
+        default: /opt/ring-mqtt
+        description: Directory holding the Docker Compose project.
+      ring_mqtt_data_dir:
+        type: path
+        description: >-
+          Persistent data directory, bind-mounted at /data. Holds the rendered
+          config.json and the ring-state.json that ring-mqtt writes and rotates
+          itself. Defaults to a data directory inside the Compose project
+          directory.
+      ring_mqtt_container_name:
+        type: str
+        default: ring-mqtt
+        description: Name of the ring-mqtt container.
+      ring_mqtt_network_mode:
+        type: str
+        default: host
+        description: >-
+          Docker network mode for the container. host is ring-mqtt's
+          recommended mode for the RTSP camera streams; any other value
+          publishes ring_mqtt_ports.
+      ring_mqtt_ports:
+        type: list
+        elements: str
+        default: ["8554:8554", "55123:55123"]
+        description: >-
+          Published ports, used only when ring_mqtt_network_mode is not host.
+      ring_mqtt_restart_policy:
+        type: str
+        default: unless-stopped
+        description: Docker restart policy for the container.
+      ring_mqtt_mqtt_host:
+        type: str
+        default: localhost
+        description: Hostname or address of the MQTT broker.
+      ring_mqtt_mqtt_port:
+        type: int
+        default: 1883
+        description: TCP port of the MQTT broker.
+      ring_mqtt_mqtt_user:
+        type: str
+        default: ""
+        description: >-
+          MQTT username. The password is only included in the rendered URL
+          when a username is set.
+      ring_mqtt_mqtt_password:
+        type: str
+        required: true
+        description: >-
+          MQTT password. Required, with no default; percent-encoded into the
+          rendered mqtt_url and kept out of the task output.
+      ring_mqtt_livestream_user:
+        type: str
+        default: ""
+        description: >-
+          Optional RTSP username for the livestream port. ring-mqtt ignores it
+          unless ring_mqtt_livestream_pass is also set.
+      ring_mqtt_livestream_pass:
+        type: str
+        default: ""
+        description: >-
+          Optional RTSP password for the livestream port. ring-mqtt ignores it
+          unless ring_mqtt_livestream_user is also set.
+      ring_mqtt_disarm_code:
+        type: str
+        default: ""
+        description: >-
+          Optional alarm disarm code, used only by the Home Assistant Alarm
+          Control Panel integration.
+      ring_mqtt_enable_cameras:
+        type: bool
+        default: true
+        description: >-
+          Enable cameras and chimes. Set to false to discover only alarm and
+          smart lighting devices.
+      ring_mqtt_enable_modes:
+        type: bool
+        default: false
+        description: >-
+          Enable support for Location Modes on sites without a Ring Alarm
+          Panel.
+      ring_mqtt_enable_panic:
+        type: bool
+        default: false
+        description: Enable panic buttons on the Alarm Control Panel device.
+      ring_mqtt_hass_topic:
+        type: str
+        default: homeassistant/status
+        description: >-
+          The topic ring-mqtt watches for Home Assistant restart announcements.
+      ring_mqtt_ring_topic:
+        type: str
+        default: ring
+        description: The top-level topic for all ring-mqtt device state.
+      ring_mqtt_location_ids:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Ring location IDs to monitor. An empty list monitors every location
+          the account can access.
