@@ -26,5 +26,5 @@ services:
     environment:
       TZ: {{ home_assistant_timezone }}
 {% for key, value in home_assistant_extra_env.items() %}
-      {{ key }}: "{{ value }}"
+      {{ key }}: {{ value | string | to_json }}
 {% endfor %}

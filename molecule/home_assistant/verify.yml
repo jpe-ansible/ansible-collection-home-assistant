@@ -45,6 +45,18 @@
         home_assistant_verify_compose_text: >-
           {{ home_assistant_verify_compose_content.content | b64decode }}
 
+    - name: Assert extra environment values parse from Compose
+      ansible.builtin.assert:
+        that:
+          - home_assistant_verify_environment.HOME_ASSISTANT_VERIFY_SPECIAL == home_assistant_verify_extra_env_value
+        fail_msg: "docker-compose.yml did not preserve the extra environment value"
+      vars:
+        home_assistant_verify_compose: >-
+          {{ home_assistant_verify_compose_content.content | b64decode | from_yaml }}
+        home_assistant_verify_environment: >-
+          {{ home_assistant_verify_compose.services['home-assistant'].environment }}
+        home_assistant_verify_extra_env_value: 'contains "double quote": colon'
+
     - name: Read the rendered http package
       ansible.builtin.slurp:
         src: "{{ home_assistant_verify_config_dir }}/packages/http.yaml"

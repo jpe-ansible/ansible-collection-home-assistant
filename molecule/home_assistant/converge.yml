@@ -14,6 +14,8 @@
     # Documentation range, not a deployment value.
     home_assistant_trusted_proxies:
       - 192.0.2.0/24
+    home_assistant_extra_env:
+      HOME_ASSISTANT_VERIFY_SPECIAL: 'contains "double quote": colon'
 
   tasks:
     - name: Include home_assistant role
