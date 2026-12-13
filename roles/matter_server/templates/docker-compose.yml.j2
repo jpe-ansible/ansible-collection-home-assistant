@@ -1,0 +1,31 @@
+{{ ansible_managed | comment }}
+# Matter Server (python-matter-server), deployed by the jacobpevans.home_assistant role.
+services:
+  matter-server:
+    image: "{{ matter_server_image }}:{{ matter_server_version }}"
+    container_name: "{{ matter_server_container_name }}"
+    restart: "{{ matter_server_restart_policy }}"
+    # Host networking is required: Matter relies on IPv6 link-local
+    # multicast, which a bridged Docker network does not carry.
+    network_mode: "host"
+    # Upstream documents this for the container; it is what Bluetooth
+    # commissioning over D-Bus needs.
+    security_opt:
+      - "apparmor:unconfined"
+    volumes:
+      - "{{ matter_server_data_dir }}:/data"
+    # The image ships a default command line; passing any argument replaces
+    # it, so the documented defaults are repeated here.
+    command:
+      - "--storage-path"
+      - "/data"
+      - "--port"
+      - "{{ matter_server_port }}"
+      - "--log-level"
+      - "{{ matter_server_log_level }}"
+{% if matter_server_primary_interface | length > 0 %}
+      - "--primary-interface"
+      - "{{ matter_server_primary_interface }}"
+{% endif %}
+      - "--paa-root-cert-dir"
+      - "{{ matter_server_paa_root_cert_dir }}"

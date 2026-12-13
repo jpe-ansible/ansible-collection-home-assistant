@@ -1,0 +1,33 @@
+---
+# Matter Server (python-matter-server) behind Docker Compose. The role
+# renders a Compose project under matter_server_base_dir and applies it with
+# community.docker.docker_compose_v2. It assumes a running Docker daemon on
+# the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=ghcr.io/home-assistant-libs/python-matter-server
+matter_server_version: "8.1.0"
+matter_server_image: ghcr.io/home-assistant-libs/python-matter-server
+
+# --- Paths ---------------------------------------------------------------------
+matter_server_base_dir: /opt/matter-server
+# The server keeps its Matter fabric credentials and node data in here. The
+# role never deletes or overwrites the contents; see the role README.
+matter_server_data_dir: "{{ matter_server_base_dir }}/data"
+
+# --- Container -----------------------------------------------------------------
+matter_server_container_name: matter-server
+matter_server_restart_policy: unless-stopped
+
+# --- Server --------------------------------------------------------------------
+# TCP port the WebSocket server listens on. Host networking means the port is
+# reachable on the host directly.
+matter_server_port: 5580
+# Primary network interface for the IPv6 link-local addresses Matter uses.
+# Empty lets the server pick the interface automatically.
+matter_server_primary_interface: ""
+# One of critical, error, warning, info, debug, verbose.
+matter_server_log_level: info
+# In-container directory the PAA root certificates are stored in. The
+# container's own default command line points it into the data directory.
+matter_server_paa_root_cert_dir: /data/credentials
