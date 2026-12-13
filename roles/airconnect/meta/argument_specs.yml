@@ -1,0 +1,60 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the AirConnect AirPlay bridge with Docker Compose.
+    options:
+      airconnect_image:
+        type: str
+        default: 1activegeek/airconnect
+        description: AirConnect image repository.
+      airconnect_version:
+        type: str
+        default: "1.12.5"
+        description: AirConnect image tag to deploy.
+      airconnect_base_dir:
+        type: path
+        default: /opt/airconnect
+        description: Directory holding the Docker Compose project.
+      airconnect_config_dir:
+        type: path
+        description: >-
+          AirConnect configuration directory, bind-mounted at /config.
+          Defaults to a config directory inside the Compose project
+          directory. The role never deletes or overwrites a config.xml
+          placed there.
+      airconnect_container_name:
+        type: str
+        default: airconnect
+        description: Name of the AirConnect container.
+      airconnect_aircast_enabled:
+        type: bool
+        default: true
+        description: >-
+          Whether to run aircast, which exposes Chromecast players as
+          AirPlay targets. Setting it to false renders AIRCAST_VAR=kill,
+          which disables the service inside the image. At least one of
+          airconnect_aircast_enabled and airconnect_airupnp_enabled must be
+          true.
+      airconnect_airupnp_enabled:
+        type: bool
+        default: true
+        description: >-
+          Whether to run airupnp, which exposes UPnP/DLNA and Sonos players
+          as AirPlay targets. Setting it to false renders AIRUPNP_VAR=kill,
+          which disables the service inside the image. At least one of
+          airconnect_aircast_enabled and airconnect_airupnp_enabled must be
+          true.
+      airconnect_aircast_args:
+        type: str
+        default: ""
+        description: >-
+          Extra runtime arguments passed to the aircast binary through
+          AIRCAST_VAR. An empty string (the default) keeps the upstream
+          defaults and omits the variable.
+      airconnect_airupnp_args:
+        type: str
+        default: "-l 1000:2000"
+        description: >-
+          Extra runtime arguments passed to the airupnp binary through
+          AIRUPNP_VAR. When changed from the default, upstream requires
+          including -l 1000:2000 for Sonos and Heos players.
