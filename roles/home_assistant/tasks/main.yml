@@ -50,12 +50,19 @@
   when: home_assistant_trusted_proxies | length == 0
   notify: Restart home_assistant
 
+- name: Stat the Home Assistant Compose file
+  ansible.builtin.stat:
+    path: "{{ home_assistant_base_dir }}/docker-compose.yml"
+  register: home_assistant_compose_file
+  check_mode: false
+
 - name: Deploy Home Assistant with Docker Compose
   community.docker.docker_compose_v2:
     project_src: "{{ home_assistant_base_dir }}"
     state: present
     pull: missing
   register: home_assistant_deploy_result
+  when: not ansible_check_mode or home_assistant_compose_file.stat.exists
 
 - name: Wait for Home Assistant to answer
   when: not ansible_check_mode or not (home_assistant_deploy_result.changed | default(true))
