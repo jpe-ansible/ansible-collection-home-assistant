@@ -1,0 +1,34 @@
+---
+# AirConnect behind Docker Compose. AirPlay bridge that exposes Chromecast
+# (aircast) and UPnP/Sonos (airupnp) players as AirPlay targets, replacing the
+# Home Assistant OS "AirSonos" add-on. The role renders a Compose project
+# under airconnect_base_dir and applies it with community.docker.docker_compose_v2.
+# It assumes a running Docker daemon on the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=1activegeek/airconnect
+airconnect_version: "1.12.5"
+airconnect_image: 1activegeek/airconnect
+
+# --- Paths ---------------------------------------------------------------------
+airconnect_base_dir: /opt/airconnect
+airconnect_config_dir: "{{ airconnect_base_dir }}/config"
+
+# --- Container -----------------------------------------------------------------
+airconnect_container_name: airconnect
+# AirPlay and the mDNS/SSDP discovery behind it need the host network; the
+# image must run with network_mode: host.
+airconnect_network_mode: host
+airconnect_restart_policy: unless-stopped
+
+# --- Services ------------------------------------------------------------------
+# The s6 image runs aircast (Chromecast) and airupnp (UPnP/Sonos). AIRCAST_VAR
+# and AIRUPNP_VAR pass extra runtime arguments to those binaries; setting one
+# to the literal kill disables that service. If AIRUPNP_VAR is set to anything
+# other than its default, upstream requires including -l 1000:2000 for Sonos
+# and Heos players, so that is the default here.
+airconnect_aircast_enabled: true
+airconnect_airupnp_enabled: true
+# Empty means upstream defaults: the variable is omitted from the container.
+airconnect_aircast_args: ""
+airconnect_airupnp_args: "-l 1000:2000"

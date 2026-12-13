@@ -1,0 +1,69 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the AirConnect AirPlay bridge with Docker Compose.
+    options:
+      airconnect_image:
+        type: str
+        default: 1activegeek/airconnect
+        description: AirConnect image repository.
+      airconnect_version:
+        type: str
+        default: "1.12.5"
+        description: AirConnect image tag to deploy.
+      airconnect_base_dir:
+        type: path
+        default: /opt/airconnect
+        description: Directory holding the Docker Compose project.
+      airconnect_config_dir:
+        type: path
+        description: >-
+          AirConnect configuration directory, bind-mounted at /config.
+          Defaults to a config directory inside the Compose project directory.
+      airconnect_container_name:
+        type: str
+        default: airconnect
+        description: Name of the AirConnect container.
+      airconnect_network_mode:
+        type: str
+        default: host
+        description: >-
+          Docker network mode for the container. AirPlay and the mDNS/SSDP
+          discovery behind it need the host network, so leave this at host.
+      airconnect_restart_policy:
+        type: str
+        default: unless-stopped
+        choices:
+          - "no"
+          - "always"
+          - "on-failure"
+          - "unless-stopped"
+        description: Docker restart policy for the container.
+      airconnect_aircast_enabled:
+        type: bool
+        default: true
+        description: >-
+          Whether to run the Chromecast player (aircast). Disabling it renders
+          AIRCAST_VAR=kill, which tells the image to leave that service off.
+      airconnect_airupnp_enabled:
+        type: bool
+        default: true
+        description: >-
+          Whether to run the UPnP/Sonos player (airupnp). Disabling it renders
+          AIRUPNP_VAR=kill, which tells the image to leave that service off.
+          At least one of the two players must stay enabled.
+      airconnect_aircast_args:
+        type: str
+        default: ""
+        description: >-
+          Extra runtime arguments for the aircast binary, passed through
+          AIRCAST_VAR. The empty default omits the variable and keeps the
+          upstream defaults.
+      airconnect_airupnp_args:
+        type: str
+        default: "-l 1000:2000"
+        description: >-
+          Extra runtime arguments for the airupnp binary, passed through
+          AIRUPNP_VAR. Once AIRUPNP_VAR is set to anything other than its
+          default, upstream requires including -l 1000:2000 for Sonos and
+          Heos players, so the default carries it.

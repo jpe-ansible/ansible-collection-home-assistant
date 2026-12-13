@@ -1,0 +1,59 @@
+---
+# AirConnect behind Docker Compose. The role assumes a running Docker daemon
+# on the target; it does not install or configure Docker.
+
+# A container with both players disabled would have nothing to expose as an
+# AirPlay target, so refuse the combination up front.
+- name: Fail when both players are disabled
+  ansible.builtin.assert:
+    that:
+      - airconnect_aircast_enabled or airconnect_airupnp_enabled
+    fail_msg: >-
+      At least one player must be enabled: set airconnect_aircast_enabled or
+      airconnect_airupnp_enabled to true.
+    quiet: true
+
+# The image is s6-based and runs as root, so the directories are root-owned.
+# The role never deletes or overwrites a config.xml the user placed in the
+# config directory.
+- name: Create AirConnect directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ airconnect_base_dir }}", mode: "0755" }
+    - { path: "{{ airconnect_config_dir }}", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The template task writes nothing in check mode, so on a host that was never
+# deployed the Compose file does not exist yet. Stat it outside check mode and
+# skip the deploy in that case, instead of letting Compose fail on a missing
+# project file.
+- name: Stat the Compose file
+  ansible.builtin.stat:
+    path: "{{ airconnect_base_dir }}/docker-compose.yml"
+  register: airconnect_compose_stat
+  check_mode: false
+
+# The compose file can carry user-provided runtime arguments, so it stays
+# root-only and the task output is hidden.
+- name: Render the AirConnect Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ airconnect_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Deploy AirConnect with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ airconnect_base_dir }}"
+    state: present
+    pull: missing
+  when: not ansible_check_mode or airconnect_compose_stat.stat.exists
+  register: airconnect_deploy_result

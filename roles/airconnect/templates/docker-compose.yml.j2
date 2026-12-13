@@ -1,0 +1,31 @@
+{{ ansible_managed | comment }}
+# AirConnect, deployed by the jacobpevans.home_assistant role. AirPlay and
+# the mDNS/SSDP discovery behind it need the host network.
+services:
+  airconnect:
+    image: "{{ airconnect_image }}:{{ airconnect_version }}"
+    container_name: "{{ airconnect_container_name }}"
+    restart: "{{ airconnect_restart_policy }}"
+    network_mode: "{{ airconnect_network_mode }}"
+    volumes:
+      - "{{ airconnect_config_dir }}:/config"
+{# Each player takes its runtime arguments through AIRCAST_VAR/AIRUPNP_VAR.
+   The literal kill tells the image to leave that service off; a player with
+   no arguments gets no variable at all and runs with the upstream defaults. #}
+{% set airconnect_environment = {} %}
+{% if not airconnect_aircast_enabled %}
+{% set airconnect_environment = airconnect_environment | combine({'AIRCAST_VAR': 'kill'}) %}
+{% elif airconnect_aircast_args | length > 0 %}
+{% set airconnect_environment = airconnect_environment | combine({'AIRCAST_VAR': airconnect_aircast_args | string}) %}
+{% endif %}
+{% if not airconnect_airupnp_enabled %}
+{% set airconnect_environment = airconnect_environment | combine({'AIRUPNP_VAR': 'kill'}) %}
+{% elif airconnect_airupnp_args | length > 0 %}
+{% set airconnect_environment = airconnect_environment | combine({'AIRUPNP_VAR': airconnect_airupnp_args | string}) %}
+{% endif %}
+{% if airconnect_environment | length > 0 %}
+    environment:
+{% for key, value in airconnect_environment.items() %}
+      {{ key }}: {{ value | string | to_json }}
+{% endfor %}
+{% endif %}
