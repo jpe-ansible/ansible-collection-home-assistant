@@ -1,0 +1,67 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy ESPHome with Docker Compose.
+    options:
+      esphome_image:
+        type: str
+        default: ghcr.io/esphome/esphome
+        description: ESPHome image repository.
+      esphome_version:
+        type: str
+        default: "2026.11.3"
+        description: ESPHome image tag to deploy.
+      esphome_base_dir:
+        type: path
+        default: /opt/esphome
+        description: Directory holding the Docker Compose project.
+      esphome_config_dir:
+        type: path
+        default: "{{ esphome_base_dir }}/config"
+        description: >-
+          ESPHome configuration directory, bind-mounted at /config. Holds the
+          device YAML files and secrets.yaml with Wi-Fi credentials; the role
+          never deletes or overwrites its contents. Defaults to a config
+          directory inside the Compose project directory.
+      esphome_container_name:
+        type: str
+        default: esphome
+        description: Name of the ESPHome container.
+      esphome_restart_policy:
+        type: str
+        default: unless-stopped
+        choices:
+          - "no"
+          - "on-failure"
+          - "always"
+          - "unless-stopped"
+        description: Docker restart policy for the container.
+      esphome_port:
+        type: int
+        default: 6052
+        description: >-
+          Port the Device Builder dashboard listens on, passed to the
+          container as --port. The container uses host networking, so the
+          port is reachable on the host directly.
+      esphome_username:
+        type: str
+        no_log: true
+        description: >-
+          Username for the dashboard's basic auth. Optional, with no default;
+          must be set together with esphome_password. Rendered as the
+          ESPHOME_USERNAME environment value upstream documents, inside the
+          root-only Compose file.
+      esphome_password:
+        type: str
+        no_log: true
+        description: >-
+          Password for the dashboard's basic auth. Optional, with no default;
+          must be set together with esphome_username. Rendered as the
+          ESPHOME_PASSWORD environment value upstream documents, inside the
+          root-only Compose file.
+      esphome_timezone:
+        type: str
+        default: ""
+        description: >-
+          Optional IANA time zone handed to the container as TZ. Empty leaves
+          the container's own default in place.

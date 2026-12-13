@@ -1,0 +1,63 @@
+---
+# ESPHome (the Device Builder dashboard) behind Docker Compose. The role
+# assumes a running Docker daemon on the target; it does not install or
+# configure Docker.
+
+# The dashboard's basic auth is optional, but upstream requires both halves:
+# setting only one fails the credential check at startup. Check the pair
+# before anything is rendered.
+- name: Assert the ESPHome dashboard credentials are set in pairs
+  ansible.builtin.assert:
+    that:
+      - >-
+        (esphome_username | default('', true) | length > 0)
+        == (esphome_password | default('', true) | length > 0)
+    fail_msg: >-
+      esphome_username and esphome_password must be set together; the
+      dashboard's basic auth requires both values.
+    quiet: true
+
+- name: Create ESPHome directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ esphome_base_dir }}", mode: "0755" }
+    # The image runs as root (its Dockerfile sets no USER), so root owns the
+    # config directory that holds secrets.yaml with Wi-Fi credentials.
+    # state: directory never touches existing contents: the role never
+    # deletes or overwrites them.
+    - { path: "{{ esphome_config_dir }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+# The Compose file renders the dashboard credentials as environment values
+# when they are set, so it stays root-only and the task output is hidden.
+- name: Render the ESPHome Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ esphome_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# In check mode the template task above writes nothing, so a project that
+# does not exist on disk yet cannot be deployed; the stat reads the real
+# filesystem state and the deploy task below skips in that case.
+- name: Stat the rendered Compose file
+  ansible.builtin.stat:
+    path: "{{ esphome_base_dir }}/docker-compose.yml"
+  register: esphome_compose_stat
+  check_mode: false
+
+- name: Deploy ESPHome with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ esphome_base_dir }}"
+    state: present
+    pull: missing
+  register: esphome_deploy_result
+  when: esphome_compose_stat.stat.exists

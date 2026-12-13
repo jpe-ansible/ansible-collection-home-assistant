@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  author: jpe-ansible
+  description: >-
+    ESPHome (Device Builder dashboard) deployed with Docker Compose for Home
+    Assistant Container installs.
+  license: Apache-2.0
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - esphome
+    - iot
+    - docker
+    - compose
+    - selfhosted
+dependencies: []
