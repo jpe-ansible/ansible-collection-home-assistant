@@ -38,7 +38,6 @@
           - "'ghcr.io/home-assistant/home-assistant:' in home_assistant_verify_compose_text"
           - "'network_mode: host' in home_assistant_verify_compose_text"
           - "'restart: unless-stopped' in home_assistant_verify_compose_text"
-          - "'TZ: UTC' in home_assistant_verify_compose_text"
           - "'192.0.2.0/24' not in home_assistant_verify_compose_text"
         fail_msg: "docker-compose.yml is missing the expected wiring"
       vars:
@@ -48,6 +47,7 @@
     - name: Assert extra environment values parse from Compose
       ansible.builtin.assert:
         that:
+          - home_assistant_verify_compose.services['home-assistant'].environment.TZ == 'UTC'
           - home_assistant_verify_environment.HOME_ASSISTANT_VERIFY_SPECIAL == home_assistant_verify_extra_env_value
         fail_msg: "docker-compose.yml did not preserve the extra environment value"
       vars:
