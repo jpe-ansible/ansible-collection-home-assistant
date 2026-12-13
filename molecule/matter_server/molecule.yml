@@ -1,0 +1,48 @@
+---
+# Molecule scenario for the matter_server role. A single privileged systemd
+# container installs Docker Engine and the Compose plugin in prepare, the
+# role renders the Compose project, and converge deploys the pinned Matter
+# Server release for real. The container pulls its image from ghcr.io and,
+# at startup, best-effort fetches PAA root certificates from the CSA DCL and
+# GitHub, so the runner needs outbound access to download.docker.com,
+# mirror.gcr.io, ghcr.io, on.dcl.csa-iot.org and github.com.
+# The volume gives the inner Docker a real filesystem because overlay on overlay cannot extract image layers.
+#
+# No secrets: the scenario sets none, and the role reads none.
+
+platforms:
+  - name: matter-server-test${CI_INSTANCE_SUFFIX}
+    image: mirror.gcr.io/geerlingguy/docker-debian12-ansible:latest
+    platform: linux/amd64
+    privileged: true
+    command: ""
+    pre_build_image: true
+    tmpfs:
+      - /run
+      - /tmp
+      - /run/lock
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /var/lib/docker
+    cgroupns_mode: host
+
+provisioner:
+  config_options:
+    defaults:
+      interpreter_python: auto_silent
+      roles_path: ${MOLECULE_PROJECT_DIRECTORY}/roles
+
+scenario:
+  name: matter_server
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - cleanup
+    - destroy

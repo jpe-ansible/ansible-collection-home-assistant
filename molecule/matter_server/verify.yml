@@ -1,0 +1,128 @@
+---
+# Verify the converged Matter Server deployment from inside the container:
+# the Compose file, the marker file prepare placed in the data directory, the
+# running container and the WebSocket port.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    matter_server_verify_base_dir: /opt/matter-server
+    matter_server_verify_container: matter-server
+    matter_server_verify_marker: /opt/matter-server/data/molecule-marker.txt
+    matter_server_verify_marker_expected: "matter-server molecule marker\n"
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ matter_server_verify_base_dir }}/docker-compose.yml"
+      register: matter_server_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_compose_stat.stat.exists
+          - matter_server_verify_compose_stat.stat.mode == '0600'
+        fail_msg: "docker-compose.yml missing or not root-only 0600"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ matter_server_verify_base_dir }}/docker-compose.yml"
+      register: matter_server_verify_compose_content
+
+    - name: Assert the Compose wiring
+      ansible.builtin.assert:
+        that:
+          - "'ghcr.io/home-assistant-libs/python-matter-server:' in matter_server_verify_compose_text"
+          - "'network_mode: \"host\"' in matter_server_verify_compose_text"
+          - "'restart: \"unless-stopped\"' in matter_server_verify_compose_text"
+        fail_msg: "docker-compose.yml is missing the expected wiring"
+      vars:
+        matter_server_verify_compose_text: >-
+          {{ matter_server_verify_compose_content.content | b64decode }}
+
+    # Asserted against the parsed document, not the raw text, so the command
+    # and the volume mount have to survive YAML parsing as intended.
+    - name: Assert the Compose service parses with the expected wiring
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_service.container_name == 'matter-server'
+          - matter_server_verify_service.network_mode == 'host'
+          - matter_server_verify_service.restart == 'unless-stopped'
+          - matter_server_verify_service.security_opt == ['apparmor:unconfined']
+          - matter_server_verify_service.volumes == ['/opt/matter-server/data:/data']
+          - "'--storage-path' in matter_server_verify_command"
+          - "'/data' in matter_server_verify_command"
+          - "'--port' in matter_server_verify_command"
+          - "'5580' in matter_server_verify_command"
+          - "'--log-level' in matter_server_verify_command"
+          - "'debug' in matter_server_verify_command"
+          - "'--paa-root-cert-dir' in matter_server_verify_command"
+          - "'/data/credentials' in matter_server_verify_command"
+          # The scenario leaves the primary interface empty, so the server
+          # picks it automatically and the flag must not render.
+          - "'--primary-interface' not in matter_server_verify_command"
+        fail_msg: "docker-compose.yml did not render the expected service wiring"
+      vars:
+        matter_server_verify_compose: >-
+          {{ matter_server_verify_compose_content.content | b64decode | from_yaml }}
+        matter_server_verify_service: >-
+          {{ matter_server_verify_compose.services['matter-server'] }}
+        matter_server_verify_command: >-
+          {{ matter_server_verify_service.command }}
+
+    - name: Stat the marker file prepare placed in the data directory
+      ansible.builtin.stat:
+        path: "{{ matter_server_verify_marker }}"
+      register: matter_server_verify_marker_stat
+
+    - name: Assert the marker file survived the converge
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_marker_stat.stat.exists
+          - matter_server_verify_marker_stat.stat.isreg
+        fail_msg: "the marker file in the data directory did not survive the converge"
+
+    # The data directory holds the Matter fabric credentials, so losing or
+    # rewriting its contents is a role bug, not a test hiccup.
+    - name: Read the marker file
+      ansible.builtin.slurp:
+        src: "{{ matter_server_verify_marker }}"
+      register: matter_server_verify_marker
+
+    - name: Assert the marker file kept its contents
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_marker.content | b64decode == matter_server_verify_marker_expected
+        fail_msg: "the marker file in the data directory was rewritten"
+
+    - name: List the running containers
+      ansible.builtin.command: >-
+        docker ps --filter status=running
+        --format {% raw %}'{{ .Names }}'{% endraw %}
+      register: matter_server_verify_ps
+      changed_when: false
+
+    - name: Assert the Matter Server container is running
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_container in matter_server_verify_ps.stdout_lines
+        fail_msg: "The matter-server container is not running"
+
+    # The server answers plain HTTP GETs on its WebSocket port as well,
+    # including the read-only /info endpoint. It fetches PAA root
+    # certificates before it starts serving, so the probe retries for a while.
+    - name: Probe the Matter Server port from inside the container
+      ansible.builtin.uri:
+        url: http://127.0.0.1:5580/info
+        method: GET
+        status_code: 200
+        timeout: 10
+      register: matter_server_verify_probe
+      retries: 30
+      delay: 10
+      until: matter_server_verify_probe.status == 200
+      changed_when: false
