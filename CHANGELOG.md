@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.3.0...v0.4.0) (2026-12-13)
+
+
+### Features
+
+* **airconnect:** add the AirConnect AirPlay bridge role ([#23](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/23)) ([1e0ed90](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/1e0ed90d9e910d5d80099824011fb21aa705d7df))
+* **esphome:** add the ESPHome dashboard role ([#16](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/16)) ([c19e604](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/c19e604b845f3663b68e0526083b310fb0600c7b))
+* **home_assistant:** manage reverse-proxy http settings over the WebSocket API ([#24](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/24)) ([3aaa3e5](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/3aaa3e5339fd216b116545e6c0c78c916bd56cae))
+* **matter_server:** add the Matter Server role ([#25](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/25)) ([e05546c](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/e05546c9c9ffc1ee42873baf340371edc85feaec))
+* **mosquitto:** add the Eclipse Mosquitto role ([#15](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/15)) ([f950104](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/f950104ff6c409fa29fd5e38ad4f4016f2ea07e6))
+* **music_assistant:** add the Music Assistant role ([#21](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/21)) ([cbf7dbc](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/cbf7dbc68d6dde9c7ce0515e73b970fb15cdfcbc))
+
+
+### Bug Fixes
+
+* guard role file tasks on facts, not ansible_check_mode ([#20](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/20)) ([d950b0b](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/d950b0bdc56fb9d581426e82f484dedb755d2626))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.2.0...v0.3.0) (2026-12-13)
 
 
