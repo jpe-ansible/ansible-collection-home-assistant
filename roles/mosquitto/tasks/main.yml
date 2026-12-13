@@ -225,8 +225,18 @@
             != (mosquitto_users_fingerprint_expected | default('')) }}
   no_log: true
 
+- name: Report that the Mosquitto password file would change in check mode
+  ansible.builtin.debug:
+    msg: The Mosquitto password file would be regenerated.
+  when:
+    - ansible_check_mode
+    - mosquitto_passwd_stale | bool
+  changed_when: true
+
 - name: Regenerate the Mosquitto password file
-  when: mosquitto_passwd_stale | bool
+  when:
+    - mosquitto_passwd_stale | bool
+    - not ansible_check_mode
   block:
     - name: Render the Mosquitto password file
       ansible.builtin.template:
