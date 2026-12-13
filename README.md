@@ -38,8 +38,8 @@ repository's [requirements.yml](requirements.yml): `community.docker`.
 The role assumes a running Docker daemon on the target. By default the
 container uses host networking and serves its web interface on port 8123.
 
-Behind a reverse proxy, set `home_assistant_trusted_proxies` and include the
-packages directory in `configuration.yaml` — see
+Behind a reverse proxy, set `home_assistant_trusted_proxies` and a
+long-lived admin access token in `home_assistant_api_token` — see
 [docs/reverse-proxy.md](docs/reverse-proxy.md):
 
 ```yaml
@@ -50,6 +50,7 @@ packages directory in `configuration.yaml` — see
       vars:
         home_assistant_trusted_proxies:
           - 192.0.2.0/24
+        home_assistant_api_token: "{{ vault_home_assistant_api_token }}"
 ```
 
 Every role variable is documented in the role's

@@ -81,4 +81,31 @@ argument_specs:
         default: []
         description: >-
           CIDR ranges of the reverse proxies Home Assistant should trust. A
-          non-empty list renders the http package; see docs/reverse-proxy.md.
+          non-empty list makes the role manage the use_x_forwarded_for and
+          trusted_proxies http settings through Home Assistant's HTTP
+          configuration WebSocket API, which needs home_assistant_api_token;
+          see docs/reverse-proxy.md.
+      home_assistant_api_token:
+        type: str
+        default: ""
+        description: >-
+          Long-lived admin access token used to call the HTTP configuration
+          WebSocket API on the target (no_log; pass it from a vault). Empty
+          means the http settings are not managed, even when trusted proxies
+          are set.
+      home_assistant_http_check_url:
+        type: str
+        default: ""
+        description: >-
+          Optional URL that must answer HTTP 200 through the reverse proxy
+          before the pending http config is promoted. Empty means only the
+          local probe is used.
+      home_assistant_cli_version:
+        type: str
+        default: "1.0.1"
+        description: Version of homeassistant-cli installed for the HTTP configuration calls.
+      home_assistant_cli_venv:
+        type: path
+        description: >-
+          Virtualenv homeassistant-cli is installed into. Defaults to a
+          directory inside the Compose project directory.

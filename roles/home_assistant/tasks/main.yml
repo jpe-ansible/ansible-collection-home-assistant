@@ -28,27 +28,16 @@
   register: home_assistant_compose_render
   no_log: true
 
-# Rendered only when a reverse proxy is trusted, so the role never owns the
-# whole configuration.yaml. Home Assistant only loads it when
-# configuration.yaml includes the packages directory:
-#   homeassistant:
-#     packages: !include_dir_named packages
-# See docs/reverse-proxy.md.
-- name: Render the reverse-proxy http package
-  ansible.builtin.template:
-    src: http.yaml.j2
-    dest: "{{ home_assistant_config_dir }}/packages/http.yaml"
-    owner: root
-    group: root
-    mode: "0644"
-  when: (home_assistant_trusted_proxies | default([], true) | length) > 0
-  notify: Restart home_assistant
-
-- name: Remove the reverse-proxy http package when no proxy is trusted
+# Home Assistant 2026.12 migrates http: YAML into .storage/http once and
+# ignores it afterwards (repair issue yaml_still_present_after_migration,
+# breaking in 2027.2.0), so the reverse-proxy settings are managed through
+# Home Assistant's HTTP configuration WebSocket API instead
+# (tasks/http_config.yml). Remove any previously rendered package so existing
+# installs stop raising the repair issue. See docs/reverse-proxy.md.
+- name: Remove the reverse-proxy http package
   ansible.builtin.file:
     path: "{{ home_assistant_config_dir }}/packages/http.yaml"
     state: absent
-  when: (home_assistant_trusted_proxies | default([], true) | length) == 0
   notify: Restart home_assistant
 
 - name: Stat the Home Assistant Compose file
@@ -88,3 +77,9 @@
       delay: 5
       until: home_assistant_readiness_response.status | default(0) in [200, 302]
       changed_when: false
+
+# Applied through Home Assistant's HTTP configuration WebSocket API once the
+# instance answers, so the settings land on a running, onboarded instance.
+- name: Manage the reverse-proxy http settings
+  ansible.builtin.include_tasks: http_config.yml
+  when: (home_assistant_trusted_proxies | default([], true) | length) > 0

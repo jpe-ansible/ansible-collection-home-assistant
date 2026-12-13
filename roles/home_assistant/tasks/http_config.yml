@@ -1,0 +1,276 @@
+---
+# Apply the reverse-proxy http settings (use_x_forwarded_for and
+# trusted_proxies) through Home Assistant's HTTP configuration WebSocket API.
+#
+# Home Assistant 2026.12 migrates http: YAML into .storage/http once and
+# ignores it afterwards (repair issue yaml_still_present_after_migration;
+# YAML support breaks in 2027.2.0), so the settings are managed over
+# WebSocket instead:
+#
+#   http/config            read the stable/pending config pair
+#   http/config/configure  stage the config as pending and restart to trial it
+#   http/config/promote    confirm the trial by promoting pending to stable
+#
+# An unpromoted pending config is a trial: Home Assistant reverts to stable
+# and restarts after the trial window, so an interrupted promotion recovers
+# on its own. See docs/reverse-proxy.md and
+# homeassistant/components/http/config.py.
+#
+# hass-cli authenticates with HASS_TOKEN and connects to HASS_SERVER; both
+# are passed only through each task's environment, and every task that
+# touches the token is no_log.
+
+- name: Report that the http settings are not managed without an api token
+  ansible.builtin.debug:
+    msg: >-
+      home_assistant_trusted_proxies is set but home_assistant_api_token is
+      empty, so the Home Assistant http settings are not managed; nothing
+      was changed.
+  when: (home_assistant_api_token | default('', true) | length) == 0
+
+- name: Manage the Home Assistant http settings over the WebSocket API
+  when: (home_assistant_api_token | default('', true) | length) > 0
+  block:
+    - name: Stat the homeassistant-cli virtualenv
+      ansible.builtin.stat:
+        path: "{{ home_assistant_cli_venv }}/bin/hass-cli"
+      register: home_assistant_cli_venv_stat
+      check_mode: false
+
+    - name: Install homeassistant-cli
+      when:
+        - not home_assistant_cli_venv_stat.stat.exists
+        - not ansible_check_mode
+      block:
+        # Debian and Ubuntu ship python3 without ensurepip, so probe before
+        # pulling in the distribution package; on other distributions the
+        # probe succeeds and nothing is installed.
+        - name: Check that python3 can create virtualenvs
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "-c"
+              - "import ensurepip, venv"
+          register: home_assistant_venv_probe
+          changed_when: false
+          failed_when: false
+          check_mode: false
+
+        - name: Ensure python3-venv is present
+          ansible.builtin.package:
+            name: python3-venv
+            state: present
+          when: home_assistant_venv_probe.rc != 0
+
+        - name: Install homeassistant-cli into the virtualenv
+          ansible.builtin.pip:
+            name: "homeassistant-cli=={{ home_assistant_cli_version }}"
+            virtualenv: "{{ home_assistant_cli_venv }}"
+            virtualenv_command: python3 -m venv
+
+    - name: Stat homeassistant-cli after installation
+      ansible.builtin.stat:
+        path: "{{ home_assistant_cli_venv }}/bin/hass-cli"
+      register: home_assistant_cli_venv_after_install
+      check_mode: false
+
+    - name: Report that the http settings await homeassistant-cli
+      ansible.builtin.debug:
+        msg: The http settings would be managed once homeassistant-cli is installed.
+      when: not home_assistant_cli_venv_after_install.stat.exists
+
+    - name: Read the current Home Assistant http config
+      ansible.builtin.command:
+        argv:
+          - "{{ home_assistant_cli_venv }}/bin/hass-cli"
+          - "--output"
+          - "json"
+          - "raw"
+          - "ws"
+          - "http/config"
+      environment:
+        HASS_SERVER: "http://127.0.0.1:{{ home_assistant_port }}"
+        HASS_TOKEN: "{{ home_assistant_api_token }}"
+      register: home_assistant_http_config_before
+      changed_when: false
+      check_mode: false
+      no_log: true
+      when: home_assistant_cli_venv_after_install.stat.exists
+      failed_when: >-
+        home_assistant_http_config_before.rc != 0
+        or not ((home_assistant_http_config_before.stdout | from_json).success
+        | default(false) | bool)
+
+    - name: Parse the current http config
+      ansible.builtin.set_fact:
+        home_assistant_http_stable: >-
+          {{ (home_assistant_http_config_before.stdout | from_json).result.stable | default({}) }}
+        home_assistant_http_pending: "{{ (home_assistant_http_config_before.stdout | from_json).result.pending }}"
+      when: home_assistant_cli_venv_after_install.stat.exists
+
+    - name: Normalize the desired trusted proxies
+      ansible.builtin.set_fact:
+        home_assistant_http_desired_proxies: >-
+          {{
+            home_assistant_trusted_proxies
+            | map('regex_replace', '^(?!.*[:/])(.+)$', '\1/32')
+            | map('regex_replace', '^([0-9a-fA-F:]+)$', '\1/128')
+            | list
+          }}
+      when: home_assistant_cli_venv_after_install.stat.exists
+
+    - name: Build the desired http config
+      ansible.builtin.set_fact:
+        home_assistant_http_desired_config: >-
+          {{
+            (
+              home_assistant_http_stable
+              | dict2items
+              | rejectattr('key', 'match', '^(?:base_url|created_at|error|error_message)$')
+              | items2dict
+            )
+            | combine({
+                'use_x_forwarded_for': true,
+                'trusted_proxies': home_assistant_http_desired_proxies,
+              })
+          }}
+      when: home_assistant_cli_venv_after_install.stat.exists
+
+    - name: Decide whether the http settings need a change
+      ansible.builtin.set_fact:
+        home_assistant_http_needs_change: >-
+          {{
+            not (home_assistant_http_stable.use_x_forwarded_for | default(false) | bool)
+            or (home_assistant_http_stable.trusted_proxies | default([]) | unique | sort)
+            != (home_assistant_http_desired_proxies | unique | sort)
+            or home_assistant_http_pending is not none
+          }}
+      when: home_assistant_cli_venv_after_install.stat.exists
+
+    - name: Apply the desired http config
+      when:
+        - home_assistant_cli_venv_after_install.stat.exists
+        - home_assistant_http_needs_change | bool
+        - not ansible_check_mode
+      block:
+        - name: Store the pending http config and restart Home Assistant
+          ansible.builtin.command:
+            argv:
+              - "{{ home_assistant_cli_venv }}/bin/hass-cli"
+              - "--output"
+              - "json"
+              - "raw"
+              - "ws"
+              - "http/config/configure"
+              - "--json"
+              - "{{ {'config': home_assistant_http_desired_config} | to_json }}"
+          environment:
+            HASS_SERVER: "http://127.0.0.1:{{ home_assistant_port }}"
+            HASS_TOKEN: "{{ home_assistant_api_token }}"
+          register: home_assistant_http_configure
+          changed_when: true
+          no_log: true
+          failed_when: >-
+            home_assistant_http_configure.rc != 0
+            or not ((home_assistant_http_configure.stdout | from_json).success
+            | default(false) | bool)
+
+        - name: Wait for Home Assistant to answer after the restart
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ home_assistant_port }}/"
+            method: GET
+            status_code: [200, 302]
+            follow_redirects: none
+            timeout: 5
+          register: home_assistant_http_readiness_response
+          retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+          delay: 5
+          until: home_assistant_http_readiness_response.status | default(0) in [200, 302]
+          changed_when: false
+          check_mode: false
+
+        - name: Wait for the reverse-proxy check URL to answer
+          ansible.builtin.uri:
+            url: "{{ home_assistant_http_check_url }}"
+            method: GET
+            status_code: 200
+            timeout: 10
+          register: home_assistant_http_check_response
+          retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+          delay: 5
+          until: home_assistant_http_check_response.status | default(0) == 200
+          failed_when: false
+          changed_when: false
+          check_mode: false
+          when: (home_assistant_http_check_url | default('', true) | length) > 0
+
+        - name: Fail when the check URL never answered
+          ansible.builtin.fail:
+            msg: >-
+              {{ home_assistant_http_check_url | default('', true) }} did not
+              answer HTTP 200 through the reverse proxy within the retry
+              window, so the pending http config was left unpromoted; Home
+              Assistant will revert it to the stable config on its own.
+          when:
+            - (home_assistant_http_check_url | default('', true) | length) > 0
+            - home_assistant_http_check_response.status | default(0) != 200
+
+        - name: Promote the pending http config
+          ansible.builtin.command:
+            argv:
+              - "{{ home_assistant_cli_venv }}/bin/hass-cli"
+              - "--output"
+              - "json"
+              - "raw"
+              - "ws"
+              - "http/config/promote"
+          environment:
+            HASS_SERVER: "http://127.0.0.1:{{ home_assistant_port }}"
+            HASS_TOKEN: "{{ home_assistant_api_token }}"
+          register: home_assistant_http_promote
+          changed_when: true
+          no_log: true
+          failed_when: >-
+            home_assistant_http_promote.rc != 0
+            or not ((home_assistant_http_promote.stdout | from_json).success
+            | default(false) | bool)
+
+        - name: Read the http config again after the promotion
+          ansible.builtin.command:
+            argv:
+              - "{{ home_assistant_cli_venv }}/bin/hass-cli"
+              - "--output"
+              - "json"
+              - "raw"
+              - "ws"
+              - "http/config"
+          environment:
+            HASS_SERVER: "http://127.0.0.1:{{ home_assistant_port }}"
+            HASS_TOKEN: "{{ home_assistant_api_token }}"
+          register: home_assistant_http_after
+          changed_when: false
+          check_mode: false
+          no_log: true
+          failed_when: >-
+            home_assistant_http_after.rc != 0
+            or not ((home_assistant_http_after.stdout | from_json).success
+            | default(false) | bool)
+
+        - name: Parse the http config after the promotion
+          ansible.builtin.set_fact:
+            home_assistant_http_stable_after: >-
+              {{ (home_assistant_http_after.stdout | from_json).result.stable | default({}) }}
+            home_assistant_http_pending_after: "{{ (home_assistant_http_after.stdout | from_json).result.pending }}"
+
+        - name: Assert the http settings were applied
+          ansible.builtin.assert:
+            that:
+              - (home_assistant_http_stable_after.use_x_forwarded_for | default(false) | bool) == true
+              - >-
+                (home_assistant_http_stable_after.trusted_proxies | default([]) | unique | sort)
+                == (home_assistant_http_desired_proxies | unique | sort)
+              - home_assistant_http_pending_after is none
+            fail_msg: >-
+              The http config did not settle on the desired settings: stable
+              does not carry the desired use_x_forwarded_for and
+              trusted_proxies, or pending is not null.
