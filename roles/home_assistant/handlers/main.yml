@@ -4,4 +4,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ home_assistant_base_dir }}"
     state: restarted
-  when: home_assistant_deploy_result is defined and not (home_assistant_deploy_result.changed | default(false))
+  when: >-
+    home_assistant_deploy_result is defined
+    and home_assistant_deploy_result is not changed
+    and home_assistant_deploy_result is not skipped
