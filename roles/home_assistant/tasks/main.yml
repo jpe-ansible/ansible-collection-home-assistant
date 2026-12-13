@@ -25,6 +25,7 @@
     owner: root
     group: root
     mode: "0600"
+  register: home_assistant_compose_render
   no_log: true
 
 # Rendered only when a reverse proxy is trusted, so the role never owns the
@@ -40,14 +41,14 @@
     owner: root
     group: root
     mode: "0644"
-  when: home_assistant_trusted_proxies | length > 0
+  when: (home_assistant_trusted_proxies | default([], true) | length) > 0
   notify: Restart home_assistant
 
 - name: Remove the reverse-proxy http package when no proxy is trusted
   ansible.builtin.file:
     path: "{{ home_assistant_config_dir }}/packages/http.yaml"
     state: absent
-  when: home_assistant_trusted_proxies | length == 0
+  when: (home_assistant_trusted_proxies | default([], true) | length) == 0
   notify: Restart home_assistant
 
 - name: Stat the Home Assistant Compose file
@@ -62,13 +63,17 @@
     state: present
     pull: missing
   register: home_assistant_deploy_result
-  when: not ansible_check_mode or home_assistant_compose_file.stat.exists
+  when:
+    - home_assistant_compose_file.stat.exists
+    - not (home_assistant_compose_render.skipped | default(false))
 
 - name: Wait for Home Assistant to answer
   when: >-
-    not ansible_check_mode
-    or not (home_assistant_deploy_result.changed | default(true))
-    and home_assistant_deploy_result is not skipped
+    home_assistant_deploy_result is not skipped
+    and (
+      not ansible_check_mode
+      or not (home_assistant_deploy_result.changed | default(true))
+    )
   check_mode: false
   block:
     - name: Wait for the Home Assistant web UI response

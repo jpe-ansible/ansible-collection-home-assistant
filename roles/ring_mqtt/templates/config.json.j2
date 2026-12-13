@@ -2,7 +2,7 @@
     header. Every value goes through to_json, so quoting and escaping are
     exact. The username and password are percent-encoded into the URL, so the
     role variables carry the raw values. -#}
-{%- if ring_mqtt_mqtt_user | length > 0 -%}
+{%- if (ring_mqtt_mqtt_user | default('', true) | length) > 0 -%}
 {%- set ring_mqtt_mqtt_authority = ((ring_mqtt_mqtt_user | urlencode) ~ ':' ~ (ring_mqtt_mqtt_password | urlencode)) | replace('+', '%20') ~ '@' -%}
 {%- else -%}
 {%- set ring_mqtt_mqtt_authority = '' -%}
