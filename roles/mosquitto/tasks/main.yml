@@ -3,31 +3,36 @@
 # Docker daemon on the target; it does not install or configure Docker.
 
 # mosquitto_passwd splits on ":", so a colon in a name or password would be
-# silently truncated. Check every entry before anything is rendered.
-- name: Check the shape of every Mosquitto user entry
-  ansible.builtin.set_fact:
-    mosquitto_users_valid: >-
-      {{ mosquitto_users_valid | default(true)
-         and item is mapping
-         and item.name is defined
-         and item.password is defined
-         and (item.name | string | length) > 0
-         and (item.password | string | length) > 0
-         and ':' not in (item.name | string)
-         and ':' not in (item.password | string) }}
-  loop: "{{ mosquitto_users }}"
-  no_log: true
-
+# silently truncated. Validate the complete list before anything is rendered.
 - name: Validate the Mosquitto users
   ansible.builtin.assert:
     that:
-      - mosquitto_users | length > 0
-      - mosquitto_users_valid | default(false) | bool
+      - >-
+        mosquitto_users is defined
+        and mosquitto_users is sequence
+        and mosquitto_users is not string
+        and mosquitto_users is not mapping
+        and mosquitto_users | length > 0
+        and (mosquitto_users | select('mapping') | list | length)
+            == (mosquitto_users | length)
+        and (mosquitto_users | map(attribute='name') | select('string')
+             | reject('equalto', '') | list | length)
+            == (mosquitto_users | length)
+        and (mosquitto_users | map(attribute='password') | select('string')
+             | reject('equalto', '') | list | length)
+            == (mosquitto_users | length)
+        and (mosquitto_users | map(attribute='name')
+             | reject('search', ':') | list | length)
+            == (mosquitto_users | length)
+        and (mosquitto_users | map(attribute='password')
+             | reject('search', ':') | list | length)
+            == (mosquitto_users | length)
     fail_msg: >-
       mosquitto_users must be a non-empty list of { name, password } entries;
       every entry needs both a name and a password, and neither may contain
       ":".
     quiet: true
+  no_log: true
 
 - name: Create Mosquitto directories
   ansible.builtin.file:
