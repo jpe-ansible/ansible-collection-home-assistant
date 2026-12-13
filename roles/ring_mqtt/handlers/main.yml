@@ -4,4 +4,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ ring_mqtt_base_dir }}"
     state: restarted
-  when: ring_mqtt_deploy_result is defined and not (ring_mqtt_deploy_result.changed | default(false))
+  when:
+    - ring_mqtt_deploy_result is defined
+    - ring_mqtt_deploy_result is not changed
+    - ring_mqtt_deploy_result is not skipped
