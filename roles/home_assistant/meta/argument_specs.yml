@@ -69,9 +69,3 @@ argument_specs:
         description: >-
           CIDR ranges of the reverse proxies Home Assistant should trust. A
           non-empty list renders the http package; see docs/reverse-proxy.md.
-      home_assistant_use_x_forwarded_for:
-        type: bool
-        default: false
-        description: >-
-          Whether Home Assistant reads the client IP from X-Forwarded-For.
-          Only effective when home_assistant_trusted_proxies is set.

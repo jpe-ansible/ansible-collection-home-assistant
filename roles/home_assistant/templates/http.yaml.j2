@@ -5,7 +5,7 @@
 #     packages: !include_dir_named packages
 # See docs/reverse-proxy.md.
 http:
-  use_x_forwarded_for: {{ home_assistant_use_x_forwarded_for | bool | ternary('true', 'false') }}
+  use_x_forwarded_for: true
   trusted_proxies:
 {% for proxy in home_assistant_trusted_proxies %}
     - {{ proxy }}

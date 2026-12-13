@@ -16,10 +16,9 @@ Use the collection role from a playbook:
     name: jacobpevans.home_assistant.home_assistant
 ```
 
-Behind a reverse proxy, set `home_assistant_trusted_proxies` (and usually
-`home_assistant_use_x_forwarded_for`). The role then renders an `http`
-package into `<config>/packages/http.yaml`, which Home Assistant loads once
-`configuration.yaml` includes the packages directory. See
+Behind a reverse proxy, set `home_assistant_trusted_proxies`. The role then
+renders an `http` package into `<config>/packages/http.yaml`; Home Assistant
+loads it once `configuration.yaml` includes the packages directory. See
 [docs/reverse-proxy.md](../../docs/reverse-proxy.md).
 
 Every role variable is documented in

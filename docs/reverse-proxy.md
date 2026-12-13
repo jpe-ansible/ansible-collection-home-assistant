@@ -12,10 +12,13 @@ render `<home_assistant_config_dir>/packages/http.yaml`:
 
 ```yaml
 http:
-  use_x_forwarded_for: false
+  use_x_forwarded_for: true
   trusted_proxies:
     - 192.0.2.0/24
 ```
+
+Whenever trusted proxies are configured, the package enables
+`use_x_forwarded_for: true`.
 
 The file is a Home Assistant
 [package](https://www.home-assistant.io/docs/configuration/packages/), so the
@@ -42,7 +45,6 @@ Without this include the rendered package is ignored.
 | Variable | Purpose |
 | --- | --- |
 | `home_assistant_trusted_proxies` | CIDR ranges of the proxies to trust, for example `192.0.2.0/24`. |
-| `home_assistant_use_x_forwarded_for` | Read the client IP from `X-Forwarded-For`; enable when the proxy sets that header. |
 
 ## Example
 
@@ -54,5 +56,4 @@ Without this include the rendered package is ignored.
       vars:
         home_assistant_trusted_proxies:
           - 192.0.2.0/24
-        home_assistant_use_x_forwarded_for: true
 ```

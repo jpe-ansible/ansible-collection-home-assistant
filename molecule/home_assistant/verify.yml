@@ -55,7 +55,7 @@
     - name: Assert the http package carries the trusted proxy
       ansible.builtin.assert:
         that:
-          - home_assistant_verify_http.http.use_x_forwarded_for == false
+          - home_assistant_verify_http.http.use_x_forwarded_for == true
           - home_assistant_verify_http.http.trusted_proxies == ['192.0.2.0/24']
         fail_msg: "packages/http.yaml does not carry the expected http settings"
       vars:

@@ -46,7 +46,6 @@ packages directory in `configuration.yaml` — see
       vars:
         home_assistant_trusted_proxies:
           - 192.0.2.0/24
-        home_assistant_use_x_forwarded_for: true
 ```
 
 Every role variable is documented in the role's

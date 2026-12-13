@@ -37,4 +37,3 @@ home_assistant_extra_env: {}
 # non-empty list renders <home_assistant_config_dir>/packages/http.yaml;
 # see docs/reverse-proxy.md.
 home_assistant_trusted_proxies: []
-home_assistant_use_x_forwarded_for: false
