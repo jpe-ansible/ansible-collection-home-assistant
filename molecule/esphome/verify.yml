@@ -1,0 +1,154 @@
+---
+# Verify the converged ESPHome deployment from inside the container:
+# the Compose file, the config directory mode, the marker file prepare placed
+# in the config directory, the running container and the dashboard port.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    esphome_verify_base_dir: /opt/esphome
+    esphome_verify_config_dir: /opt/esphome/config
+    esphome_verify_container: esphome
+    # Matches the non-default port converge set: the probe must hit the port
+    # the role configured, not the dashboard's own default.
+    esphome_verify_port: 6060
+    esphome_verify_marker: /opt/esphome/config/molecule-marker.txt
+    # Byte-identical to the content prepare seeds.
+    esphome_verify_marker_expected: "esphome molecule marker\n"
+    # Byte-identical to the dummy credentials converge set.
+    esphome_verify_username: molecule-test
+    esphome_verify_password: 'not@a:real password'
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ esphome_verify_base_dir }}/docker-compose.yml"
+      register: esphome_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - esphome_verify_compose_stat.stat.exists
+          - esphome_verify_compose_stat.stat.mode == '0600'
+        fail_msg: "docker-compose.yml missing or not root-only 0600"
+
+    # The config directory holds device secrets.yaml with Wi-Fi credentials,
+    # so it must stay root-only.
+    - name: Stat the config directory
+      ansible.builtin.stat:
+        path: "{{ esphome_verify_config_dir }}"
+      register: esphome_verify_config_stat
+
+    - name: Assert the config directory is private
+      ansible.builtin.assert:
+        that:
+          - esphome_verify_config_stat.stat.exists
+          - esphome_verify_config_stat.stat.isdir
+          - esphome_verify_config_stat.stat.mode == '0700'
+        fail_msg: "the ESPHome config directory is missing or not private 0700"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ esphome_verify_base_dir }}/docker-compose.yml"
+      register: esphome_verify_compose_content
+      no_log: true
+
+    - name: Assert the Compose file carries the pinned image
+      ansible.builtin.assert:
+        that:
+          - >-
+            'image: "ghcr.io/esphome/esphome:2026.11.3"'
+            in esphome_verify_compose_text
+        fail_msg: "docker-compose.yml does not carry the pinned image"
+      vars:
+        esphome_verify_compose_text: >-
+          {{ esphome_verify_compose_content.content | b64decode }}
+
+    # Asserted against the parsed document, not the raw text, so the command
+    # and the environment have to survive YAML parsing as intended.
+    - name: Assert the Compose service parses with the expected wiring
+      ansible.builtin.assert:
+        that:
+          - esphome_verify_service.container_name == 'esphome'
+          - esphome_verify_service.network_mode == 'host'
+          - esphome_verify_service.restart == 'unless-stopped'
+          - esphome_verify_service.volumes == ['/opt/esphome/config:/config']
+          - esphome_verify_service.command == ['dashboard', '/config', '--port', '6060']
+          - esphome_verify_environment.ESPHOME_USERNAME == esphome_verify_username
+          - esphome_verify_environment.ESPHOME_PASSWORD == esphome_verify_password
+          - esphome_verify_environment.TZ == 'Europe/London'
+        fail_msg: "docker-compose.yml did not render the expected service wiring"
+      vars:
+        esphome_verify_compose: >-
+          {{ esphome_verify_compose_content.content | b64decode | from_yaml }}
+        esphome_verify_service: >-
+          {{ esphome_verify_compose.services['esphome'] }}
+        esphome_verify_environment: >-
+          {{ esphome_verify_service.environment }}
+
+    - name: Stat the marker file prepare placed in the config directory
+      ansible.builtin.stat:
+        path: "{{ esphome_verify_marker }}"
+      register: esphome_verify_marker_stat
+
+    - name: Assert the marker file survived the converge
+      ansible.builtin.assert:
+        that:
+          - esphome_verify_marker_stat.stat.exists
+          - esphome_verify_marker_stat.stat.isreg
+        fail_msg: "the marker file in the config directory did not survive the converge"
+
+    # The config directory holds device secrets.yaml with Wi-Fi credentials,
+    # so losing or rewriting its contents is a role bug, not a test hiccup.
+    - name: Read the marker file
+      ansible.builtin.slurp:
+        src: "{{ esphome_verify_marker }}"
+      register: esphome_verify_marker
+
+    - name: Assert the marker file kept its contents
+      ansible.builtin.assert:
+        that:
+          - esphome_verify_marker.content | b64decode == esphome_verify_marker_expected
+        fail_msg: "the marker file in the config directory was rewritten"
+
+    # The container must be running and must never have restarted: a restart
+    # would mean the dashboard crashed and the restart policy papered over
+    # it. The retries cover the window between the Compose deploy and the
+    # container settling into the running state.
+    - name: Inspect the ESPHome container
+      community.docker.docker_container_info:
+        name: "{{ esphome_verify_container }}"
+      register: esphome_verify_container_info
+      retries: 12
+      delay: 5
+      until: >-
+        (esphome_verify_container_info.container | default(none)) is not none
+        and esphome_verify_container_info.container.State.Running
+      failed_when: false
+      changed_when: false
+
+    - name: Assert the ESPHome container is running and never restarted
+      ansible.builtin.assert:
+        that:
+          - esphome_verify_container_info.exists | default(false)
+          - esphome_verify_container_info.container.State.Running | default(false)
+          - esphome_verify_container_info.container.RestartCount | default(-1) == 0
+        fail_msg: "The esphome container is not running, or it restarted after starting"
+
+    # /version is the endpoint the image's own health check probes, and it
+    # stays public even when the dashboard's basic auth is configured.
+    - name: Probe the dashboard port from inside the container
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ esphome_verify_port }}/version"
+        method: GET
+        status_code: 200
+        timeout: 10
+      register: esphome_verify_probe
+      retries: 30
+      delay: 10
+      until: esphome_verify_probe.status == 200
+      changed_when: false
