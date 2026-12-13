@@ -11,10 +11,10 @@
     mode: "{{ item.mode }}"
   loop:
     - { path: "{{ matter_server_base_dir }}", mode: "0755" }
-    # state: directory never touches existing contents: the fabric
-    # credentials the server keeps in the data directory must survive every
-    # converge.
-    - { path: "{{ matter_server_data_dir }}", mode: "0755" }
+    # The official image runs as root, so keep the fabric credentials
+    # private from every other local user. state: directory never touches
+    # existing contents, which must survive every converge.
+    - { path: "{{ matter_server_data_dir }}", mode: "0700" }
   loop_control:
     label: "{{ item.path }}"
 

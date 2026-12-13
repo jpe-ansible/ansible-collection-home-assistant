@@ -74,6 +74,19 @@
         matter_server_verify_command: >-
           {{ matter_server_verify_service.command }}
 
+    - name: Stat the Matter Server data directory
+      ansible.builtin.stat:
+        path: "{{ matter_server_verify_base_dir }}/data"
+      register: matter_server_verify_data_dir_stat
+
+    - name: Assert the Matter Server data directory is private
+      ansible.builtin.assert:
+        that:
+          - matter_server_verify_data_dir_stat.stat.exists
+          - matter_server_verify_data_dir_stat.stat.isdir
+          - matter_server_verify_data_dir_stat.stat.mode == '0700'
+        fail_msg: "the Matter Server data directory must be mode 0700"
+
     - name: Stat the marker file prepare placed in the data directory
       ansible.builtin.stat:
         path: "{{ matter_server_verify_marker }}"
