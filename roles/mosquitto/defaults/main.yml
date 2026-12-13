@@ -17,6 +17,10 @@ mosquitto_log_dir: "{{ mosquitto_base_dir }}/log"
 
 # --- Container -----------------------------------------------------------------
 mosquitto_container_name: mosquitto
+# The broker's uid and gid inside the image. Files it reads or writes are
+# owned by this identity.
+mosquitto_uid: 1883
+mosquitto_gid: 1883
 # host networking keeps the broker on the host's network stack directly; any
 # other value turns mosquitto_ports into published port mappings.
 mosquitto_network_mode: host

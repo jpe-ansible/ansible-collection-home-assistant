@@ -32,13 +32,13 @@
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: directory
-    owner: root
-    group: root
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
     mode: "{{ item.mode }}"
   loop:
-    - { path: "{{ mosquitto_base_dir }}", mode: "0755" }
-    - { path: "{{ mosquitto_config_dir }}", mode: "0755" }
-    - { path: "{{ mosquitto_log_dir }}", mode: "0755" }
+    - { path: "{{ mosquitto_base_dir }}", mode: "0755", owner: root, group: root }
+    - { path: "{{ mosquitto_config_dir }}", mode: "0755", owner: root, group: root }
+    - { path: "{{ mosquitto_log_dir }}", mode: "0755", owner: "{{ mosquitto_uid }}", group: "{{ mosquitto_gid }}" }
   loop_control:
     label: "{{ item.path }}"
 
@@ -126,8 +126,8 @@
   ansible.builtin.template:
     src: mosquitto.passwd.j2
     dest: "{{ mosquitto_config_dir }}/mosquitto.passwd"
-    owner: root
-    group: root
+    owner: "{{ mosquitto_uid }}"
+    group: "{{ mosquitto_gid }}"
     mode: "0600"
   when: mosquitto_passwd_stale | bool
   no_log: true
@@ -148,6 +148,15 @@
   no_log: true
   changed_when: true
   notify: Restart mosquitto
+
+- name: Set the Mosquitto password file ownership and mode
+  ansible.builtin.file:
+    path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+    owner: "{{ mosquitto_uid }}"
+    group: "{{ mosquitto_gid }}"
+    mode: "0600"
+  when: mosquitto_passwd_stale | bool
+  no_log: true
 
 - name: Record the Mosquitto user fingerprint
   ansible.builtin.copy:

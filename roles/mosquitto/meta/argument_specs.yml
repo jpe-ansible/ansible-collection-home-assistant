@@ -35,6 +35,18 @@ argument_specs:
         type: str
         default: mosquitto
         description: Name of the Mosquitto container.
+      mosquitto_uid:
+        type: int
+        default: 1883
+        description: >-
+          UID the broker runs as inside the image; files it reads or writes
+          are owned by it.
+      mosquitto_gid:
+        type: int
+        default: 1883
+        description: >-
+          GID the broker runs as inside the image; files it reads or writes
+          are owned by it.
       mosquitto_network_mode:
         type: str
         default: host
