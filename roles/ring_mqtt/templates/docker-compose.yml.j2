@@ -1,5 +1,5 @@
 {{ ansible_managed | comment }}
-# ring-mqtt, deployed by the jacobpevans.home_assistant ring_mqtt role.
+# ring-mqtt, deployed by the jacobpevans.home_assistant.ring_mqtt role.
 services:
   ring-mqtt:
     image: {{ (ring_mqtt_image ~ ':' ~ ring_mqtt_version) | to_json }}

@@ -70,10 +70,14 @@ The refresh token grants full access to the Ring account, so protect
 
 | Variable | Purpose |
 | --- | --- |
+| `ring_mqtt_image` | Image repository (default `tsightler/ring-mqtt`). |
 | `ring_mqtt_version` | Image tag to deploy, pinned by Renovate. |
 | `ring_mqtt_base_dir` | Directory holding the Compose project (default `/opt/ring-mqtt`). |
 | `ring_mqtt_data_dir` | Persistent data directory mounted at `/data`. |
+| `ring_mqtt_container_name` | Container name (default `ring-mqtt`). |
 | `ring_mqtt_network_mode` | `host` by default; any other value publishes `ring_mqtt_ports`. |
+| `ring_mqtt_ports` | Published port mappings when not using host networking (default `8554:8554` and `55123:55123`). |
+| `ring_mqtt_restart_policy` | Docker restart policy (default `unless-stopped`). |
 | `ring_mqtt_mqtt_host` | MQTT broker hostname or address. |
 | `ring_mqtt_mqtt_port` | MQTT broker TCP port. |
 | `ring_mqtt_mqtt_user` | MQTT username, optional for unauthenticated brokers. |
