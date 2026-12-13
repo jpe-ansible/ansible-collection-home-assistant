@@ -65,6 +65,7 @@ argument_specs:
         type: list
         elements: dict
         required: true
+        no_log: true
         description: >-
           Broker users as a non-empty list of { name, password } entries. The
           role renders them into a password file and hashes it inside the
