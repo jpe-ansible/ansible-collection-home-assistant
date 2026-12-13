@@ -25,7 +25,7 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
       molecule: true
-      molecule_scenarios: '["home_assistant", "mosquitto"]'
+      molecule_scenarios: '["home_assistant", "mosquitto", "ring_mqtt"]'
       molecule_scenario_filters: |
         home_assistant:
           - 'roles/home_assistant/**'
@@ -33,6 +33,9 @@ jobs:
         mosquitto:
           - 'roles/mosquitto/**'
           - 'molecule/mosquitto/**'
+        ring_mqtt:
+          - 'roles/ring_mqtt/**'
+          - 'molecule/ring_mqtt/**'
 
   collection-ci:
     permissions:
