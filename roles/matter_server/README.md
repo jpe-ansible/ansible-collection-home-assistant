@@ -11,6 +11,12 @@ multicast, which a bridged Docker network does not carry. See
 [docs/matter_server.md](../../docs/matter_server.md) for the host-networking
 and `security_opt` rationale, and for moving an installation between hosts.
 
+## Image
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `matter_server_image` | Matter Server image repository. | `ghcr.io/home-assistant-libs/python-matter-server` |
+
 ## Usage
 
 Use the collection role from a playbook:

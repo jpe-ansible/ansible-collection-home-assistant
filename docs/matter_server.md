@@ -52,6 +52,7 @@ documented defaults and adds only the configured flags:
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
+| `matter_server_image` | Matter Server image repository. | `ghcr.io/home-assistant-libs/python-matter-server` |
 | `matter_server_version` | Image tag to deploy; pinned exactly, Renovate proposes updates. | `8.1.0` |
 | `matter_server_base_dir` | Directory holding the Docker Compose project. | `/opt/matter-server` |
 | `matter_server_data_dir` | Data directory bind-mounted at `/data`; holds the fabric credentials. | `<base_dir>/data` |
