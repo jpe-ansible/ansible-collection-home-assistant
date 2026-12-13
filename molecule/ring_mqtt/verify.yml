@@ -1,0 +1,152 @@
+---
+# Verify the converged ring-mqtt deployment from inside the container: the
+# rendered config.json, the Compose file, the running container, and the
+# dummy ring-state.json seeded in prepare coming back untouched.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    ring_mqtt_verify_base_dir: /opt/ring-mqtt
+    ring_mqtt_verify_data_dir: /opt/ring-mqtt/data
+    ring_mqtt_verify_container: ring-mqtt
+    # Byte-identical to the content prepare seeds.
+    ring_mqtt_verify_state_content: |
+      {
+        "ring_token": "molecule-dummy-token",
+        "systemId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "devices": {}
+      }
+
+  tasks:
+    - name: Stat the data directory
+      ansible.builtin.stat:
+        path: "{{ ring_mqtt_verify_data_dir }}"
+      register: ring_mqtt_verify_data_dir_stat
+
+    - name: Assert the data directory is private
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_data_dir_stat.stat.exists
+          - ring_mqtt_verify_data_dir_stat.stat.isdir
+          - ring_mqtt_verify_data_dir_stat.stat.mode == '0700'
+        fail_msg: "ring-mqtt data directory missing or not private 0700"
+
+    - name: Stat the rendered configuration
+      ansible.builtin.stat:
+        path: "{{ ring_mqtt_verify_data_dir }}/config.json"
+      register: ring_mqtt_verify_config_stat
+
+    - name: Assert config.json exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_config_stat.stat.exists
+          - ring_mqtt_verify_config_stat.stat.mode == '0600'
+        fail_msg: "config.json missing or not root-only 0600"
+
+    - name: Read the rendered configuration
+      ansible.builtin.slurp:
+        src: "{{ ring_mqtt_verify_data_dir }}/config.json"
+      register: ring_mqtt_verify_config_content
+      no_log: true
+
+    # Asserted against the parsed document, not the raw text, so the JSON
+    # types are checked and a comment cannot satisfy the test.
+    - name: Assert config.json carries the expected keys and types
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_config.mqtt_url == 'mqtt://ring-mqtt-test:not%40a%3Areal%20password@192.0.2.10:1883'
+          - ring_mqtt_verify_config.livestream_user == ''
+          - ring_mqtt_verify_config.livestream_pass == ''
+          - ring_mqtt_verify_config.disarm_code == ''
+          - ring_mqtt_verify_config.enable_cameras is sameas true
+          - ring_mqtt_verify_config.enable_modes is sameas true
+          - ring_mqtt_verify_config.enable_panic is sameas false
+          - ring_mqtt_verify_config.hass_topic == 'homeassistant/status'
+          - ring_mqtt_verify_config.ring_topic == 'ring'
+          - ring_mqtt_verify_config.location_ids == ['11111111-2222-3333-4444-555555555555']
+        fail_msg: "config.json does not carry the expected keys or types"
+      no_log: true
+      vars:
+        ring_mqtt_verify_config: >-
+          {{ ring_mqtt_verify_config_content.content | b64decode | from_json }}
+
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ ring_mqtt_verify_base_dir }}/docker-compose.yml"
+      register: ring_mqtt_verify_compose_stat
+
+    - name: Assert the Compose file exists
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_compose_stat.stat.exists
+        fail_msg: "docker-compose.yml missing"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ ring_mqtt_verify_base_dir }}/docker-compose.yml"
+      register: ring_mqtt_verify_compose_content
+
+    - name: Assert the Compose wiring
+      ansible.builtin.assert:
+        that:
+          - "'tsightler/ring-mqtt:' in ring_mqtt_verify_compose_text"
+          - >
+            'network_mode: "host"' in ring_mqtt_verify_compose_text
+          - >
+            'restart: "unless-stopped"' in ring_mqtt_verify_compose_text
+          - "'/opt/ring-mqtt/data:/data' in ring_mqtt_verify_compose_text"
+          # Host networking publishes no port mappings.
+          - "'ports:' not in ring_mqtt_verify_compose_text"
+        fail_msg: "docker-compose.yml is missing the expected wiring"
+      vars:
+        ring_mqtt_verify_compose_text: >-
+          {{ ring_mqtt_verify_compose_content.content | b64decode }}
+
+    # The container logs that it has no Ring token until one is seeded; that
+    # is expected. The retries cover the window between the Compose deploy
+    # and the container settling into the running state.
+    - name: List the running containers
+      ansible.builtin.command: >-
+        docker ps --filter status=running
+        --format {% raw %}'{{ .Names }}'{% endraw %}
+      register: ring_mqtt_verify_ps
+      changed_when: false
+      retries: 6
+      delay: 5
+      until: ring_mqtt_verify_container in ring_mqtt_verify_ps.stdout_lines
+
+    - name: Assert the ring-mqtt container is running
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_container in ring_mqtt_verify_ps.stdout_lines
+        fail_msg: "The ring-mqtt container is not running"
+
+    - name: Inspect the ring-mqtt container
+      community.docker.docker_container_info:
+        name: "{{ ring_mqtt_verify_container }}"
+      register: ring_mqtt_verify_container_info
+
+    - name: Assert the ring-mqtt container has not restarted
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_container_info.container.State.Running is true
+          - ring_mqtt_verify_container_info.container.RestartCount == 0
+        fail_msg: "The {{ ring_mqtt_verify_container }} container is not running or has restarted"
+
+    - name: Read the seeded state file
+      ansible.builtin.slurp:
+        src: "{{ ring_mqtt_verify_data_dir }}/ring-state.json"
+      register: ring_mqtt_verify_state
+
+    - name: Assert the role left ring-state.json untouched
+      ansible.builtin.assert:
+        that:
+          - ring_mqtt_verify_state_text == ring_mqtt_verify_state_content
+        fail_msg: "ring-state.json was modified; the role must never write it"
+      vars:
+        ring_mqtt_verify_state_text: >-
+          {{ ring_mqtt_verify_state.content | b64decode }}
