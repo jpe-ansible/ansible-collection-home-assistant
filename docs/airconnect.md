@@ -45,7 +45,7 @@ enabled flags fails the run: a bridge with no players serves nothing.
 - name: Deploy AirConnect with only the UPnP/Sonos player
   hosts: airconnect
   roles:
-    - role: jacobpevans.airconnect.airconnect
+    - role: jacobpevans.home_assistant.airconnect
       vars:
         airconnect_aircast_enabled: false
 ```

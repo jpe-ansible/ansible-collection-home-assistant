@@ -16,7 +16,7 @@ Use the collection role from a playbook:
 ```yaml
 - name: Deploy AirConnect
   ansible.builtin.import_role:
-    name: jacobpevans.airconnect.airconnect
+    name: jacobpevans.home_assistant.airconnect
 ```
 
 ## Services
