@@ -93,8 +93,10 @@
       ansible.builtin.assert:
         that:
           - "'tsightler/ring-mqtt:' in ring_mqtt_verify_compose_text"
-          - "'network_mode: host' in ring_mqtt_verify_compose_text"
-          - "'restart: unless-stopped' in ring_mqtt_verify_compose_text"
+          - >
+            'network_mode: "host"' in ring_mqtt_verify_compose_text
+          - >
+            'restart: "unless-stopped"' in ring_mqtt_verify_compose_text
           - "'/opt/ring-mqtt/data:/data' in ring_mqtt_verify_compose_text"
           # Host networking publishes no port mappings.
           - "'ports:' not in ring_mqtt_verify_compose_text"
