@@ -28,6 +28,10 @@ home_assistant_restart_policy: unless-stopped
 home_assistant_privileged: false
 home_assistant_devices: []
 
+# --- Readiness -----------------------------------------------------------------
+home_assistant_port: 8123
+home_assistant_readiness_timeout: 300
+
 # --- Environment ----------------------------------------------------------------
 home_assistant_timezone: UTC
 home_assistant_extra_env: {}
