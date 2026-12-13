@@ -1,6 +1,6 @@
 {{ ansible_managed | comment }}
 # Eclipse Mosquitto broker configuration, rendered by the
-# jacobpevans.mosquitto role. The paths below are inside the container: the
+# jacobpevans.home_assistant.mosquitto role. The paths below are inside the container: the
 # Compose project bind-mounts the config, data and log directories at
 # /mosquitto/config, /mosquitto/data and /mosquitto/log.
 listener {{ mosquitto_port }} {{ mosquitto_bind_address }}
