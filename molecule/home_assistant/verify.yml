@@ -1,6 +1,6 @@
 ---
 # Verify the converged Home Assistant deployment from inside the container:
-# the Compose file, the rendered http package, the running container and the
+# the Compose file, the removed http package, the running container and the
 # web port.
 - name: Verify
   hosts: all
@@ -57,22 +57,30 @@
           {{ home_assistant_verify_compose.services['home-assistant'].environment }}
         home_assistant_verify_extra_env_value: 'contains "double quote": colon'
 
-    - name: Read the rendered http package
-      ansible.builtin.slurp:
-        src: "{{ home_assistant_verify_config_dir }}/packages/http.yaml"
-      register: home_assistant_verify_http_package
+    - name: Stat the removed http package
+      ansible.builtin.stat:
+        path: "{{ home_assistant_verify_config_dir }}/packages/http.yaml"
+      register: home_assistant_verify_http_package_stat
 
-    # Asserted against the parsed document, not the raw text, so a comment
-    # mentioning a name cannot satisfy the check.
-    - name: Assert the http package carries the trusted proxy
+    # Home Assistant 2026.12 ignores http: YAML once migrated to storage, so
+    # the role removes the package and manages the settings over WebSocket
+    # instead; with no api token set it must not install the CLI either.
+    - name: Assert the http package is absent
       ansible.builtin.assert:
         that:
-          - home_assistant_verify_http.http.use_x_forwarded_for == true
-          - home_assistant_verify_http.http.trusted_proxies == ['192.0.2.0/24']
-        fail_msg: "packages/http.yaml does not carry the expected http settings"
-      vars:
-        home_assistant_verify_http: >-
-          {{ home_assistant_verify_http_package.content | b64decode | from_yaml }}
+          - not home_assistant_verify_http_package_stat.stat.exists
+        fail_msg: "packages/http.yaml is still present"
+
+    - name: Stat the homeassistant-cli virtualenv
+      ansible.builtin.stat:
+        path: "{{ home_assistant_verify_base_dir }}/.hass-cli"
+      register: home_assistant_verify_cli_venv_stat
+
+    - name: Assert the http settings are not managed without a token
+      ansible.builtin.assert:
+        that:
+          - not home_assistant_verify_cli_venv_stat.stat.exists
+        fail_msg: "the homeassistant-cli venv was installed without an api token"
 
     - name: List the running containers
       ansible.builtin.command: >-

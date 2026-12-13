@@ -20,7 +20,8 @@
 # Converge the home_assistant role on one container. Docker Engine is
 # installed in prepare, so the Compose deploy, the container start and the
 # web port all run for real. Trusted proxies are set to a documentation
-# range (RFC 5737) so the reverse-proxy http package renders too.
+# range (RFC 5737); with no api token the role only reports that the http
+# settings are not managed and installs nothing.
 #
 # No secrets: the scenario sets none, and the role reads none.
 - name: Converge
