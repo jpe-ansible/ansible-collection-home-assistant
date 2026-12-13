@@ -108,7 +108,9 @@
 # inside the container: mosquitto_passwd -U rewrites the file with hashed
 # passwords and removes its own backup, so no plaintext survives the run. A
 # fingerprint of the user list keeps the block idempotent, because -U must
-# never run against a file that already holds hashes.
+# never run against a file that already holds hashes. If any step of that
+# window fails, the rescue removes the plaintext or partially hashed file so
+# no credentials are left on disk.
 - name: Stat the Mosquitto password file
   ansible.builtin.stat:
     path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
@@ -129,51 +131,68 @@
             != (mosquitto_users | to_json | hash('sha256')) }}
   no_log: true
 
-- name: Render the Mosquitto password file
-  ansible.builtin.template:
-    src: mosquitto.passwd.j2
-    dest: "{{ mosquitto_config_dir }}/mosquitto.passwd"
-    owner: "{{ mosquitto_uid }}"
-    group: "{{ mosquitto_gid }}"
-    mode: "0600"
+- name: Regenerate the Mosquitto password file
   when: mosquitto_passwd_stale | bool
-  no_log: true
+  block:
+    - name: Render the Mosquitto password file
+      ansible.builtin.template:
+        src: mosquitto.passwd.j2
+        dest: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+        owner: "{{ mosquitto_uid }}"
+        group: "{{ mosquitto_gid }}"
+        mode: "0600"
+      no_log: true
 
-- name: Hash the Mosquitto password file inside the container
-  ansible.builtin.command:
-    argv:
-      - docker
-      - run
-      - --rm
-      - --volume
-      - "{{ mosquitto_config_dir }}:/mosquitto/config"
-      - "{{ mosquitto_image }}:{{ mosquitto_version }}"
-      - mosquitto_passwd
-      - -U
-      - /mosquitto/config/mosquitto.passwd
-  when: mosquitto_passwd_stale | bool and not ansible_check_mode
-  no_log: true
-  changed_when: true
-  notify: Restart mosquitto
+    - name: Hash the Mosquitto password file inside the container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --volume
+          - "{{ mosquitto_config_dir }}:/mosquitto/config"
+          - "{{ mosquitto_image }}:{{ mosquitto_version }}"
+          - mosquitto_passwd
+          - -U
+          - /mosquitto/config/mosquitto.passwd
+      when: not ansible_check_mode
+      no_log: true
+      changed_when: true
+      notify: Restart mosquitto
 
-- name: Set the Mosquitto password file ownership and mode
-  ansible.builtin.file:
-    path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
-    owner: "{{ mosquitto_uid }}"
-    group: "{{ mosquitto_gid }}"
-    mode: "0600"
-  when: mosquitto_passwd_stale | bool and not ansible_check_mode
-  no_log: true
+    - name: Set the Mosquitto password file ownership and mode
+      ansible.builtin.file:
+        path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+        owner: "{{ mosquitto_uid }}"
+        group: "{{ mosquitto_gid }}"
+        mode: "0600"
+      when: not ansible_check_mode
+      no_log: true
 
-- name: Record the Mosquitto user fingerprint
-  ansible.builtin.copy:
-    content: "{{ mosquitto_users | to_json | hash('sha256') }}"
-    dest: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
-    owner: root
-    group: root
-    mode: "0600"
-  when: mosquitto_passwd_stale | bool
-  no_log: true
+    - name: Record the Mosquitto user fingerprint
+      ansible.builtin.copy:
+        content: "{{ mosquitto_users | to_json | hash('sha256') }}"
+        dest: "{{ mosquitto_base_dir }}/.mosquitto-users.fingerprint"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+  rescue:
+    - name: Remove the Mosquitto password file after a failed regeneration
+      ansible.builtin.file:
+        path: "{{ mosquitto_config_dir }}/mosquitto.passwd"
+        state: absent
+      no_log: true
+
+    - name: Fail after removing the Mosquitto password file
+      ansible.builtin.fail:
+        msg: >-
+          Hashing the Mosquitto password file failed, so the role removed
+          {{ mosquitto_config_dir }}/mosquitto.passwd rather than leave
+          plaintext or partially hashed credentials on disk. Fix the
+          underlying error and re-run the role to render the password file
+          again.
 
 # The Compose file references the TLS key file when TLS is enabled, so it
 # stays root-only and the task output is hidden, as for the home_assistant
