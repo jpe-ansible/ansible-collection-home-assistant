@@ -173,7 +173,7 @@
         quiet: true
       when:
         - bambuddy_auth_enabled | bool
-        - not (bambuddy_auth_status.json.requires_setup | bool)
+        - not ansible_check_mode
 
     # Settings and printer routes require an authenticated user when auth is
     # on. Use the managed administrator for both new and existing installs.
