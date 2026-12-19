@@ -30,9 +30,6 @@ bambuddy_timezone: Etc/UTC
 # TCP port of the web UI and API. Host networking means it is reachable on the
 # host directly.
 bambuddy_port: 8000
-# Sent as X-API-Key when non-empty. Bambuddy's login is off until it is
-# turned on in its settings, and then the API needs a key.
-bambuddy_api_key: ""
 
 # --- Slicer sidecar ------------------------------------------------------------
 bambuddy_slicer_enabled: true

@@ -51,13 +51,6 @@ argument_specs:
         type: int
         default: 8000
         description: Port of the web UI and API on the host.
-      bambuddy_api_key:
-        type: str
-        default: ""
-        no_log: true
-        description: >-
-          Bambuddy API key, sent as X-API-Key when non-empty. Needed only after
-          Bambuddy's login has been turned on.
       bambuddy_slicer_enabled:
         type: bool
         default: true

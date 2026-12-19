@@ -1,6 +1,5 @@
 ---
 bambuddy_url: "http://127.0.0.1:{{ bambuddy_port }}"
-bambuddy_api_headers: "{{ {'X-API-Key': bambuddy_api_key} if bambuddy_api_key | length > 0 else {} }}"
 # The settings the role owns. Everything else stays as set in the UI.
 bambuddy_slicer_settings: >-
   {{ {'use_slicer_api': true,

@@ -68,6 +68,27 @@
       retries: 30
       delay: 5
 
+    # Bambuddy takes settings changes and new printers only from a logged-in
+    # user once its login is on; API keys are refused for both.
+    - name: Read whether the Bambuddy login is on
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/auth/status"
+        return_content: true
+        follow_redirects: none
+      register: bambuddy_auth_status
+      check_mode: false
+
+    - name: Require the Bambuddy login to be off
+      ansible.builtin.assert:
+        that:
+          - not ((bambuddy_auth_status.content | from_json).auth_enabled | bool)
+        fail_msg: >-
+          Bambuddy's login is on, and Bambuddy then accepts settings changes
+          and new printers only from a logged-in user, not an API key. Turn
+          the login off and gate the UI with the reverse proxy's single
+          sign-on, or make these changes in the Bambuddy UI.
+        quiet: true
+
     # The settings can hold other integrations' keys, so the read is hidden;
     # the body is parsed here rather than trusting the uri module's json key,
     # which is only set for a JSON content type. Redirects are not followed, so
@@ -75,7 +96,6 @@
     - name: Read the Bambuddy settings
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/settings"
-        headers: "{{ bambuddy_api_headers }}"
         return_content: true
         follow_redirects: none
       register: bambuddy_settings_current
@@ -96,7 +116,6 @@
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/settings"
         method: PATCH
-        headers: "{{ bambuddy_api_headers }}"
         body_format: json
         body: "{{ bambuddy_slicer_settings }}"
         status_code: [200, 204]
@@ -111,7 +130,6 @@
     - name: List the printers Bambuddy knows
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/printers/"
-        headers: "{{ bambuddy_api_headers }}"
         return_content: true
         follow_redirects: none
       register: bambuddy_printers_current
@@ -125,7 +143,6 @@
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/printers/"
         method: POST
-        headers: "{{ bambuddy_api_headers }}"
         body_format: json
         body: "{{ item }}"
       changed_when: true
