@@ -38,7 +38,7 @@ bambuddy_slicer_enabled: true
 bambuddy_slicer_version: "bambuddy-1.4.0"
 bambuddy_slicer_image: ghcr.io/maziggy/orca-slicer-api
 bambuddy_slicer_container_name: orca-slicer-api
-# Host port on 127.0.0.1. The sidecar has no login, so it is never published
+# Host port on loopback. The sidecar has no login, so it is never published
 # beyond loopback. Bambuddy's virtual printer reserves 3000 and 3002.
 bambuddy_slicer_port: 3003
 bambuddy_slicer_max_upload_mb: 512

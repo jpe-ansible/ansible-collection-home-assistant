@@ -1,8 +1,11 @@
 ---
-bambuddy_url: "http://127.0.0.1:{{ bambuddy_port }}"
+# Docker takes only an IP address for a port binding; loopback keeps the
+# sidecar, which has no login, off the network.
+bambuddy_slicer_bind_address: "127.0.0.1"
+bambuddy_url: "http://localhost:{{ bambuddy_port }}"
 # The settings the role owns. Everything else stays as set in the UI.
 bambuddy_slicer_settings: >-
   {{ {'use_slicer_api': true,
       'preferred_slicer': 'orcaslicer',
-      'orcaslicer_api_url': 'http://127.0.0.1:' ~ bambuddy_slicer_port}
+      'orcaslicer_api_url': 'http://' ~ bambuddy_slicer_bind_address ~ ':' ~ bambuddy_slicer_port}
      if bambuddy_slicer_enabled | bool else {'use_slicer_api': false} }}

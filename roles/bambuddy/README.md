@@ -41,7 +41,7 @@ and only added; change or remove one in the Bambuddy UI.
   `orcaslicer_api_url`. Every other setting stays as set in the UI.
 - The printers listed in `bambuddy_printers`, added once.
 
-The slicer sidecar has no login, so the role publishes it on `127.0.0.1`
+The slicer sidecar has no login, so the role publishes it on loopback
 only. The role needs Bambuddy's own login off: with the login on, Bambuddy accepts
 settings changes and new printers only from a logged-in user, never from an API
 key, so the role stops with a message instead. Put the web UI behind a reverse

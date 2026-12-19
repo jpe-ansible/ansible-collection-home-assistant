@@ -27,7 +27,7 @@ services:
     # The sidecar has no login, so it is published on loopback only, where
     # Bambuddy reaches it over host networking.
     ports:
-      - "127.0.0.1:{{ bambuddy_slicer_port }}:3000"
+      - "{{ bambuddy_slicer_bind_address }}:{{ bambuddy_slicer_port }}:3000"
     environment:
       NODE_ENV: production
       PORT: "3000"
