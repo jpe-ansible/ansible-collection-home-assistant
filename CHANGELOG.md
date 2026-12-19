@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.4.1...v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **bambuddy:** add a role for Bambuddy and its slicer sidecar ([#30](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/30)) ([4308e45](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/4308e45eac7f59d51c236ad46f07b74a2794c56e))
+
 ## [0.4.1](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.4.0...v0.4.1) (2026-12-13)
 
 
