@@ -167,14 +167,25 @@
       register: bambuddy_auth_status
       check_mode: false
 
+    - name: Fail when Bambuddy authentication is enabled but not requested
+      ansible.builtin.fail:
+        msg: >-
+          Bambuddy's login is on and the role does not turn it off. Turn it off
+          in Bambuddy's settings or set bambuddy_auth_enabled to true.
+      when:
+        - not (bambuddy_auth_enabled | bool)
+        - bambuddy_auth_status.json.auth_enabled | bool
+
     - name: Require authentication to be enabled when requested
       ansible.builtin.assert:
         that:
           - bambuddy_auth_status.json.auth_enabled | bool
           - not (bambuddy_auth_status.json.requires_setup | bool)
         fail_msg: >-
-          Bambuddy authentication is not enabled. Check bambuddy_auth_enabled,
-          bambuddy_admin_password and Bambuddy's /api/v1/auth/status response.
+          Bambuddy authentication is not enabled as requested. The role enables
+          login only through first-time setup and cannot re-enable a login turned
+          off later. Check bambuddy_auth_enabled, bambuddy_admin_password and
+          Bambuddy's /api/v1/auth/status response.
         quiet: true
       when:
         - bambuddy_auth_enabled | bool

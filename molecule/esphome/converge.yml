@@ -7,19 +7,12 @@
 # file in the config directory; verify asserts it survives.
 #
 # No real secrets: the dashboard credentials are dummy values.
-- name: Converge
-  hosts: all
-  become: true
-  gather_facts: false
-
+- name: Converge esphome
+  ansible.builtin.import_playbook: ../resources/converge_role.yml
   vars:
+    molecule_role: esphome
     # Dummy values, not deployment values.
     esphome_port: 6060
     esphome_username: molecule-test
     esphome_password: 'not@a:real password'
     esphome_timezone: Europe/London
-
-  tasks:
-    - name: Include esphome role
-      ansible.builtin.include_role:
-        name: esphome
