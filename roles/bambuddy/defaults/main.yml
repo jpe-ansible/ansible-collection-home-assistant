@@ -31,6 +31,24 @@ bambuddy_timezone: Etc/UTC
 # host directly.
 bambuddy_port: 8000
 
+# --- Authentication ------------------------------------------------------------
+# Authentication is enabled by default. Supply a vault-backed password with
+# at least six characters; the role creates the first Administrator account.
+bambuddy_auth_enabled: true
+bambuddy_admin_username: admin
+bambuddy_admin_password: ""
+
+# Set both the HTTPS issuer URL and client secret to configure OIDC. The
+# provider configuration is stored in a root-only env file, not Compose YAML.
+bambuddy_oidc_name: SSO
+bambuddy_oidc_issuer_url: ""
+bambuddy_oidc_client_id: bambuddy
+bambuddy_oidc_client_secret: ""
+bambuddy_oidc_autologin: true
+bambuddy_oidc_auto_create_users: true
+# Empty keeps Bambuddy's default OIDC group (Viewers).
+bambuddy_oidc_default_group: ""
+
 # --- Slicer sidecar ------------------------------------------------------------
 bambuddy_slicer_enabled: true
 # Tagged bambuddy-<release>; renovate.json sets the versioning for these tags.

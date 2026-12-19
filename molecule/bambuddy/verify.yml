@@ -49,6 +49,7 @@
           - bambuddy_verify_app.environment.TZ == 'America/New_York'
           - bambuddy_verify_app.environment.PORT == '8000'
           - bambuddy_verify_app.volumes == ['/opt/bambuddy/data:/app/data', '/opt/bambuddy/logs:/app/logs']
+          - bambuddy_verify_app.env_file is not defined
           - bambuddy_verify_slicer.image == 'ghcr.io/maziggy/orca-slicer-api:bambuddy-1.4.0'
           # The sidecar has no login, so it must never be published beyond loopback.
           - bambuddy_verify_slicer.ports == [bambuddy_slicer_bind_address ~ ':3003:3000']
@@ -58,6 +59,17 @@
           {{ bambuddy_verify_compose_content.content | b64decode | from_yaml }}
         bambuddy_verify_app: "{{ bambuddy_verify_compose.services['bambuddy'] }}"
         bambuddy_verify_slicer: "{{ bambuddy_verify_compose.services['orca-slicer-api'] }}"
+
+    - name: Stat the Bambuddy OIDC environment file
+      ansible.builtin.stat:
+        path: "{{ bambuddy_verify_base_dir }}/bambuddy.env"
+      register: bambuddy_verify_oidc_env_stat
+
+    - name: Assert no OIDC environment file exists without an issuer
+      ansible.builtin.assert:
+        that:
+          - not bambuddy_verify_oidc_env_stat.stat.exists
+        fail_msg: "bambuddy.env must be absent when no OIDC issuer is configured"
 
     - name: Stat the Bambuddy data directory
       ansible.builtin.stat:
@@ -135,10 +147,43 @@
       delay: 5
       until: bambuddy_verify_slicer_health.status == 200
 
+    - name: Read Bambuddy authentication status
+      ansible.builtin.uri:
+        url: http://localhost:8000/api/v1/auth/status
+        return_content: true
+        status_code: 200
+        timeout: 10
+      register: bambuddy_verify_auth_status
+
+    - name: Assert Bambuddy authentication is enabled
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_auth_status.json.auth_enabled | bool
+          - not (bambuddy_verify_auth_status.json.requires_setup | bool)
+        fail_msg: "Bambuddy /api/v1/auth/status must report auth_enabled=true and requires_setup=false"
+
+    - name: Log in to read the Bambuddy settings
+      ansible.builtin.uri:
+        url: http://localhost:8000/api/v1/auth/login
+        method: POST
+        body_format: json
+        body:
+          username: admin
+          password: molecule-example-password
+        status_code: 200
+        return_content: true
+        timeout: 10
+      register: bambuddy_verify_auth_login
+      changed_when: false
+      no_log: true
+
     - name: Read the Bambuddy settings
       ansible.builtin.uri:
         url: http://localhost:8000/api/v1/settings
         return_content: true
+        headers:
+          Authorization: "Bearer {{ bambuddy_verify_auth_login.json.access_token }}"
+      no_log: true
       register: bambuddy_verify_settings
 
     - name: Assert Bambuddy slices through the sidecar

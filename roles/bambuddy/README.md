@@ -42,10 +42,18 @@ and only added; change or remove one in the Bambuddy UI.
 - The printers listed in `bambuddy_printers`, added once.
 
 The slicer sidecar has no login, so the role publishes it on loopback
-only. The role needs Bambuddy's own login off: with the login on, Bambuddy accepts
-settings changes and new printers only from a logged-in user, never from an API
-key, so the role stops with a message instead. Put the web UI behind a reverse
-proxy with authentication before exposing it beyond a trusted network.
+only.
+
+## Authentication and OIDC
+
+bambuddy_auth_enabled defaults to true. Set bambuddy_admin_password to a
+vault-backed password of at least six characters; bambuddy_admin_username
+defaults to admin. To enable OIDC, set bambuddy_oidc_issuer_url to an HTTPS
+issuer and provide bambuddy_oidc_client_secret; the default provider name is
+SSO, client ID is bambuddy, autologin and automatic user creation are on, and
+an empty bambuddy_oidc_default_group keeps Bambuddy's Viewers default. The role
+keeps OIDC values in a root-only env file. Register this callback URI at the
+provider: `https://<bambuddy-host>/api/v1/auth/oidc/callback`.
 
 ## Data
 

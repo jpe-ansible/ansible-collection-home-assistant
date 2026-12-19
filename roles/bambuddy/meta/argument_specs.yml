@@ -51,6 +51,52 @@ argument_specs:
         type: int
         default: 8000
         description: Port of the web UI and API on the host.
+      bambuddy_auth_enabled:
+        type: bool
+        default: true
+        description: Enable Bambuddy authentication and create the first administrator when setup is needed.
+      bambuddy_admin_username:
+        type: str
+        default: admin
+        description: Username for Bambuddy's first Administrator account.
+      bambuddy_admin_password:
+        type: str
+        default: ""
+        no_log: true
+        description: >-
+          Password for Bambuddy's first Administrator account. Required when
+          authentication is enabled and must contain at least six characters.
+      bambuddy_oidc_name:
+        type: str
+        default: SSO
+        description: Display name for the OIDC provider.
+      bambuddy_oidc_issuer_url:
+        type: str
+        default: ""
+        description: HTTPS issuer URL; set together with bambuddy_oidc_client_secret.
+      bambuddy_oidc_client_id:
+        type: str
+        default: bambuddy
+        description: OIDC client ID.
+      bambuddy_oidc_client_secret:
+        type: str
+        default: ""
+        no_log: true
+        description: OIDC client secret, required when an issuer URL is set.
+      bambuddy_oidc_autologin:
+        type: bool
+        default: true
+        description: Automatically redirect to the OIDC provider when login is needed.
+      bambuddy_oidc_auto_create_users:
+        type: bool
+        default: true
+        description: Automatically create a Bambuddy user after a successful OIDC login.
+      bambuddy_oidc_default_group:
+        type: str
+        default: ""
+        description: >-
+          Default Bambuddy group for OIDC users. Empty keeps Bambuddy's default
+          group, Viewers.
       bambuddy_slicer_enabled:
         type: bool
         default: true

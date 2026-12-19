@@ -11,6 +11,10 @@ services:
     cap_add:
       - NET_BIND_SERVICE
     stop_grace_period: 30s
+{% if bambuddy_oidc_issuer_url | length > 0 %}
+    env_file:
+      - "{{ bambuddy_base_dir }}/bambuddy.env"
+{% endif %}
     environment:
       TZ: "{{ bambuddy_timezone }}"
       PUID: "{{ bambuddy_puid }}"

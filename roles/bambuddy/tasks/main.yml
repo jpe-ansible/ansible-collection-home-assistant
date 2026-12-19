@@ -2,6 +2,45 @@
 # Bambuddy and its slicer sidecar behind Docker Compose. The role assumes a
 # running Docker daemon on the target; it does not install or configure Docker.
 
+- name: Require an administrator password when Bambuddy authentication is enabled
+  ansible.builtin.assert:
+    that:
+      - bambuddy_admin_password | string | length >= 6
+    fail_msg: >-
+      bambuddy_admin_password must contain at least six characters when
+      bambuddy_auth_enabled is true.
+    quiet: true
+  when: bambuddy_auth_enabled | bool
+  no_log: true
+
+- name: Require OIDC issuer and client secret together
+  ansible.builtin.assert:
+    that:
+      - (bambuddy_oidc_issuer_url | length > 0) == (bambuddy_oidc_client_secret | length > 0)
+    fail_msg: >-
+      Set both bambuddy_oidc_issuer_url and bambuddy_oidc_client_secret, or
+      leave both empty.
+    quiet: true
+  when: bambuddy_auth_enabled | bool
+  no_log: true
+
+- name: Require an HTTPS OIDC issuer
+  ansible.builtin.assert:
+    that:
+      - bambuddy_oidc_issuer_url is match('^https://')
+    fail_msg: "bambuddy_oidc_issuer_url must start with https:// when set."
+    quiet: true
+  when:
+    - bambuddy_auth_enabled | bool
+    - bambuddy_oidc_issuer_url | length > 0
+
+- name: Warn when Bambuddy authentication is disabled
+  ansible.builtin.debug:
+    msg: >-
+      Bambuddy authentication is disabled. Its web UI is reachable without a
+      Bambuddy login on every interface where the host is reachable.
+  when: not (bambuddy_auth_enabled | bool)
+
 - name: Create the Bambuddy base directory
   ansible.builtin.file:
     path: "{{ bambuddy_base_dir }}"
@@ -9,6 +48,26 @@
     owner: root
     group: root
     mode: "0755"
+
+# Keep OIDC credentials out of Compose YAML. The file is absent unless a
+# complete OIDC issuer and client secret were configured above.
+- name: Render the Bambuddy OIDC environment file
+  ansible.builtin.template:
+    src: bambuddy.env.j2
+    dest: "{{ bambuddy_base_dir }}/bambuddy.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart bambuddy
+  when: bambuddy_oidc_issuer_url | length > 0
+
+- name: Remove the Bambuddy OIDC environment file when OIDC is unset
+  ansible.builtin.file:
+    path: "{{ bambuddy_base_dir }}/bambuddy.env"
+    state: absent
+  notify: Restart bambuddy
+  when: bambuddy_oidc_issuer_url | length == 0
 
 # The image's entrypoint takes ownership of its data and logs as PUID:PGID, so
 # the role sets the same owner instead of reverting it each run. The data
@@ -52,6 +111,8 @@
     state: present
     pull: missing
     remove_orphans: true
+  register: bambuddy_deploy_result
+  no_log: true
   when: bambuddy_compose_stat.stat.exists
 
 # The uri module has no check mode, so the reads below run in check mode too
@@ -68,9 +129,7 @@
       retries: 30
       delay: 5
 
-    # Bambuddy takes settings changes and new printers only from a logged-in
-    # user once its login is on; API keys are refused for both.
-    - name: Read whether the Bambuddy login is on
+    - name: Read Bambuddy authentication status
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/auth/status"
         return_content: true
@@ -78,16 +137,71 @@
       register: bambuddy_auth_status
       check_mode: false
 
-    - name: Require the Bambuddy login to be off
+    - name: Enable Bambuddy authentication and create its first administrator
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/auth/setup"
+        method: POST
+        body_format: json
+        body:
+          auth_enabled: true
+          admin_username: "{{ bambuddy_admin_username }}"
+          admin_password: "{{ bambuddy_admin_password }}"
+        status_code: 200
+        follow_redirects: none
+      changed_when: true
+      when:
+        - bambuddy_auth_enabled | bool
+        - (bambuddy_auth_status.json.requires_setup | bool)
+      no_log: true
+
+    - name: Read Bambuddy authentication status after setup
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/auth/status"
+        return_content: true
+        follow_redirects: none
+      register: bambuddy_auth_status
+      check_mode: false
+
+    - name: Require authentication to be enabled when requested
       ansible.builtin.assert:
         that:
-          - not ((bambuddy_auth_status.content | from_json).auth_enabled | bool)
+          - bambuddy_auth_status.json.auth_enabled | bool
+          - not (bambuddy_auth_status.json.requires_setup | bool)
         fail_msg: >-
-          Bambuddy's login is on, and Bambuddy then accepts settings changes
-          and new printers only from a logged-in user, not an API key. Turn
-          the login off and gate the UI with the reverse proxy's single
-          sign-on, or make these changes in the Bambuddy UI.
+          Bambuddy authentication is not enabled. Check bambuddy_auth_enabled,
+          bambuddy_admin_password and Bambuddy's /api/v1/auth/status response.
         quiet: true
+      when:
+        - bambuddy_auth_enabled | bool
+        - not (bambuddy_auth_status.json.requires_setup | bool)
+
+    # Settings and printer routes require an authenticated user when auth is
+    # on. Use the managed administrator for both new and existing installs.
+    - name: Log in to Bambuddy for API configuration
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/auth/login"
+        method: POST
+        body_format: json
+        body:
+          username: "{{ bambuddy_admin_username }}"
+          password: "{{ bambuddy_admin_password }}"
+        status_code: 200
+        return_content: true
+        follow_redirects: none
+      register: bambuddy_auth_login
+      changed_when: false
+      check_mode: false
+      when: bambuddy_auth_status.json.auth_enabled | bool
+      no_log: true
+
+    - name: Set Bambuddy API authorization headers
+      ansible.builtin.set_fact:
+        bambuddy_api_headers: >-
+          {{
+            {'Authorization': 'Bearer ' ~ bambuddy_auth_login.json.access_token}
+            if bambuddy_auth_status.json.auth_enabled | bool else {}
+          }}
+      no_log: true
 
     # The settings can hold other integrations' keys, so the read is hidden;
     # the body is parsed here rather than trusting the uri module's json key,
@@ -98,6 +212,7 @@
         url: "{{ bambuddy_url }}/api/v1/settings"
         return_content: true
         follow_redirects: none
+        headers: "{{ bambuddy_api_headers }}"
       register: bambuddy_settings_current
       check_mode: false
       no_log: true
@@ -120,6 +235,7 @@
         body: "{{ bambuddy_slicer_settings }}"
         status_code: [200, 204]
         follow_redirects: none
+        headers: "{{ bambuddy_api_headers }}"
       changed_when: true
       no_log: true
       when: >-
@@ -132,6 +248,7 @@
         url: "{{ bambuddy_url }}/api/v1/printers/"
         return_content: true
         follow_redirects: none
+        headers: "{{ bambuddy_api_headers }}"
       register: bambuddy_printers_current
       check_mode: false
       no_log: true
@@ -145,6 +262,7 @@
         method: POST
         body_format: json
         body: "{{ item }}"
+        headers: "{{ bambuddy_api_headers }}"
       changed_when: true
       no_log: true
       when: bambuddy_printers | length > 0
@@ -158,3 +276,8 @@
            | rejectattr('serial_number', 'in',
                bambuddy_printers_known | map(attribute='serial_number') | list)
            | list }}
+
+    - name: Clear Bambuddy API authorization headers
+      ansible.builtin.set_fact:
+        bambuddy_api_headers: {}
+      no_log: true

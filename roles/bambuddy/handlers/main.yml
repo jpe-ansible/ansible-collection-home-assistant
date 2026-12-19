@@ -1,0 +1,14 @@
+---
+# Docker Compose recreates the container when an env-file value changes. This
+# handler covers env-file changes the deploy task did not detect itself.
+- name: Restart bambuddy
+  community.docker.docker_compose_v2:
+    project_src: "{{ bambuddy_base_dir }}"
+    state: restarted
+    services:
+      - bambuddy
+  when:
+    - bambuddy_deploy_result is defined
+    - bambuddy_deploy_result is not changed
+    - bambuddy_deploy_result is not skipped
+  no_log: true
