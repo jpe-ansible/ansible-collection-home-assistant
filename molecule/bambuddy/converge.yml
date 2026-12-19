@@ -6,29 +6,8 @@
 # carries a value the defaults do not.
 #
 # No secrets: the scenario adds no printer, and the role reads none.
-- name: Check-mode converge
-  hosts: all
-  become: true
-  gather_facts: false
-  check_mode: true
-
+- name: Converge bambuddy
+  ansible.builtin.import_playbook: ../resources/converge_role.yml
   vars:
+    molecule_role: bambuddy
     bambuddy_timezone: America/New_York
-
-  tasks:
-    - name: Include bambuddy role
-      ansible.builtin.include_role:
-        name: bambuddy
-
-- name: Converge
-  hosts: all
-  become: true
-  gather_facts: false
-
-  vars:
-    bambuddy_timezone: America/New_York
-
-  tasks:
-    - name: Include bambuddy role
-      ansible.builtin.include_role:
-        name: bambuddy
