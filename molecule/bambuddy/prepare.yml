@@ -1,31 +1,14 @@
 ---
-# Bring the test container to a ready state, then install Docker Engine and
-# the Compose plugin so the role's docker_compose_v2 tasks can run against a
-# real daemon.
+# Prepare a Docker host through the shared task file, then seed the data
+# directory with a marker that verify checks.
 - name: Prepare
   hosts: all
   become: true
   gather_facts: false
 
   tasks:
-    - name: Wait for container to be ready
-      ansible.builtin.wait_for_connection:
-        # A container that is going to answer does so in seconds; a longer
-        # ceiling costs nothing on the healthy path, and a slow runner should
-        # not fail before it is asked to do anything.
-        timeout: 180
-
-    - name: Wait for the instance to finish booting
-      ansible.builtin.include_tasks: ../resources/tasks/wait_for_boot.yml
-
-    - name: Gather facts
-      ansible.builtin.setup:
-
-    - name: Point apt at a package cache when one is declared
-      ansible.builtin.include_tasks: ../resources/tasks/apt_proxy.yml
-
-    - name: Install Docker Engine and the Compose plugin
-      ansible.builtin.include_tasks: ../resources/tasks/docker_engine.yml
+    - name: Prepare a Docker host
+      ansible.builtin.include_tasks: ../resources/tasks/docker_host.yml
 
     # Bambuddy keeps its database, with the printers' access codes, in the
     # data directory, so the role must never delete or overwrite its contents.
