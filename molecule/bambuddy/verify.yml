@@ -169,7 +169,7 @@
         body_format: json
         body:
           username: admin
-          password: molecule-example-password
+          password: Molecule-Example-1
         status_code: 200
         return_content: true
         timeout: 10
