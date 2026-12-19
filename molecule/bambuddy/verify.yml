@@ -88,12 +88,26 @@
     - name: Assert both containers are running without restarts
       ansible.builtin.assert:
         that:
+          - item.exists
           - item.container.State.Running == true
           - item.container.RestartCount == 0
         fail_msg: "{{ item.item }} is not running or has restarted"
       loop: "{{ bambuddy_verify_containers.results }}"
       loop_control:
         label: "{{ item.item }}"
+
+    # The rendered file says loopback; this reads the binding Docker applied.
+    - name: Assert the slicer port is bound to loopback only
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_bindings | length == 1
+          - bambuddy_verify_bindings[0].HostIp == '127.0.0.1'
+          - bambuddy_verify_bindings[0].HostPort == '3003'
+        fail_msg: "the slicer sidecar is published beyond loopback"
+      vars:
+        bambuddy_verify_bindings: >-
+          {{ (bambuddy_verify_containers.results | selectattr('item', 'equalto', 'orca-slicer-api') | first)
+             .container.HostConfig.PortBindings['3000/tcp'] }}
 
     - name: Probe the Bambuddy health endpoint
       ansible.builtin.uri:
@@ -117,13 +131,16 @@
 
     - name: Read the Bambuddy settings
       ansible.builtin.uri:
-        url: http://127.0.0.1:8000/api/v1/settings/
+        url: http://127.0.0.1:8000/api/v1/settings
+        return_content: true
       register: bambuddy_verify_settings
 
     - name: Assert Bambuddy slices through the sidecar
       ansible.builtin.assert:
         that:
-          - bambuddy_verify_settings.json.use_slicer_api == true
-          - bambuddy_verify_settings.json.preferred_slicer == 'orcaslicer'
-          - bambuddy_verify_settings.json.orcaslicer_api_url == 'http://127.0.0.1:3003'
+          - bambuddy_verify_settings_body.use_slicer_api == true
+          - bambuddy_verify_settings_body.preferred_slicer == 'orcaslicer'
+          - bambuddy_verify_settings_body.orcaslicer_api_url == 'http://127.0.0.1:3003'
         fail_msg: "Bambuddy is not pointed at the slicer sidecar"
+      vars:
+        bambuddy_verify_settings_body: "{{ bambuddy_verify_settings.content | from_json }}"

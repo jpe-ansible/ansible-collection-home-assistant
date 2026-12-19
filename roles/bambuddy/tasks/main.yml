@@ -52,7 +52,6 @@
     state: present
     pull: missing
     remove_orphans: true
-  register: bambuddy_deploy_result
   when: bambuddy_compose_stat.stat.exists
 
 - name: Configure Bambuddy through its API
@@ -68,12 +67,28 @@
       retries: 30
       delay: 5
 
+    # The settings can hold other integrations' keys, so the read is hidden;
+    # the body is parsed here rather than trusting the uri module's json key,
+    # which is only set for a JSON content type. Redirects are not followed, so
+    # a moved endpoint fails here instead of turning the write into a GET.
     - name: Read the Bambuddy settings
       ansible.builtin.uri:
-        url: "{{ bambuddy_url }}/api/v1/settings/"
+        url: "{{ bambuddy_url }}/api/v1/settings"
         headers: "{{ bambuddy_api_headers }}"
+        return_content: true
+        follow_redirects: none
       register: bambuddy_settings_current
       no_log: true
+
+    - name: Require a settings object from Bambuddy
+      ansible.builtin.assert:
+        that:
+          - bambuddy_settings_current.status == 200
+          - (bambuddy_settings_current.content | from_json) is mapping
+        fail_msg: >-
+          GET /api/v1/settings returned HTTP {{ bambuddy_settings_current.status | default('none') }}
+          ({{ bambuddy_settings_current.content_type | default('no content type') }}), not a settings object.
+        quiet: true
 
     - name: Point Bambuddy at the slicer sidecar
       ansible.builtin.uri:
@@ -82,10 +97,12 @@
         headers: "{{ bambuddy_api_headers }}"
         body_format: json
         body: "{{ bambuddy_slicer_settings }}"
+        status_code: [200, 204]
+        follow_redirects: none
       changed_when: true
       no_log: true
       when: >-
-        (bambuddy_settings_current.json | dict2items
+        (bambuddy_settings_current.content | from_json | dict2items
           | selectattr('key', 'in', bambuddy_slicer_settings.keys() | list)
           | items2dict) != bambuddy_slicer_settings
 
@@ -93,6 +110,8 @@
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/printers/"
         headers: "{{ bambuddy_api_headers }}"
+        return_content: true
+        follow_redirects: none
       register: bambuddy_printers_current
       no_log: true
       when: bambuddy_printers | length > 0
@@ -108,8 +127,13 @@
         body: "{{ item }}"
       changed_when: true
       no_log: true
+      vars:
+        bambuddy_printers_body: "{{ bambuddy_printers_current.content | from_json }}"
+        bambuddy_printers_known: >-
+          {{ bambuddy_printers_body.results | default([])
+             if bambuddy_printers_body is mapping else bambuddy_printers_body }}
       loop: >-
         {{ bambuddy_printers
            | rejectattr('serial_number', 'in',
-               bambuddy_printers_current.json | default([]) | map(attribute='serial_number') | list)
+               bambuddy_printers_known | map(attribute='serial_number') | list)
            | list }}

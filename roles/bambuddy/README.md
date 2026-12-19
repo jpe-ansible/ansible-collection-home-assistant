@@ -23,7 +23,7 @@ the target and does not install Docker itself.
       - name: Workshop
         model: P1S
         serial_number: "{{ vault_printer_serial }}"
-        ip_address: 192.0.2.10
+        ip_address: "{{ printer_address }}"
         access_code: "{{ vault_printer_access_code }}"
 ```
 

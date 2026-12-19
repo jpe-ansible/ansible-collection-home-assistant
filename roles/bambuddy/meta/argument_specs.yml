@@ -63,7 +63,8 @@ argument_specs:
         default: true
         description: >-
           Deploy the OrcaSlicer API sidecar and point Bambuddy's server-side
-          slicing at it. False removes the sidecar and turns the setting off.
+          slicing at it. False removes the sidecar container and turns
+          use_slicer_api off; its named volume is kept.
       bambuddy_slicer_image:
         type: str
         default: ghcr.io/maziggy/orca-slicer-api
