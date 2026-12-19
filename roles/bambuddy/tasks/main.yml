@@ -54,15 +54,16 @@
     remove_orphans: true
   when: bambuddy_compose_stat.stat.exists
 
+# The uri module has no check mode, so the reads below run in check mode too
+# (check_mode: false) and the writes are skipped there by Ansible.
 - name: Configure Bambuddy through its API
-  when:
-    - bambuddy_compose_stat.stat.exists
-    - not ansible_check_mode
+  when: bambuddy_compose_stat.stat.exists
   block:
     - name: Wait for Bambuddy to answer
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/health"
       register: bambuddy_health
+      check_mode: false
       until: bambuddy_health.status == 200
       retries: 30
       delay: 5
@@ -78,6 +79,7 @@
         return_content: true
         follow_redirects: none
       register: bambuddy_settings_current
+      check_mode: false
       no_log: true
 
     - name: Require a settings object from Bambuddy
@@ -113,6 +115,7 @@
         return_content: true
         follow_redirects: none
       register: bambuddy_printers_current
+      check_mode: false
       no_log: true
       when: bambuddy_printers | length > 0
 
