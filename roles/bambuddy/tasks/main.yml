@@ -127,8 +127,9 @@
         body: "{{ item }}"
       changed_when: true
       no_log: true
+      when: bambuddy_printers | length > 0
       vars:
-        bambuddy_printers_body: "{{ bambuddy_printers_current.content | from_json }}"
+        bambuddy_printers_body: "{{ bambuddy_printers_current.content | default('[]') | from_json }}"
         bambuddy_printers_known: >-
           {{ bambuddy_printers_body.results | default([])
              if bambuddy_printers_body is mapping else bambuddy_printers_body }}
