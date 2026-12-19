@@ -1,0 +1,129 @@
+---
+# Verify the converged Bambuddy deployment from inside the container: the
+# Compose file, the marker file prepare placed in the data directory, both
+# running containers, the health endpoint and the slicer settings.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  # Literals, deliberately: verify must fail if a default changes
+  # unannounced, which importing the role's defaults here would hide.
+  vars:
+    bambuddy_verify_base_dir: /opt/bambuddy
+    bambuddy_verify_marker: /opt/bambuddy/data/molecule-marker.txt
+    bambuddy_verify_marker_expected: "bambuddy molecule marker\n"
+
+  tasks:
+    - name: Stat the rendered Compose file
+      ansible.builtin.stat:
+        path: "{{ bambuddy_verify_base_dir }}/docker-compose.yml"
+      register: bambuddy_verify_compose_stat
+
+    - name: Assert the Compose file exists with restricted mode
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_compose_stat.stat.exists
+          - bambuddy_verify_compose_stat.stat.mode == '0600'
+        fail_msg: "docker-compose.yml missing or not root-only 0600"
+
+    - name: Read the rendered Compose file
+      ansible.builtin.slurp:
+        src: "{{ bambuddy_verify_base_dir }}/docker-compose.yml"
+      register: bambuddy_verify_compose_content
+
+    # Asserted against the parsed document, not the raw text, so the wiring
+    # has to survive YAML parsing as intended.
+    - name: Assert the Compose services parse with the expected wiring
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_app.image == 'ghcr.io/maziggy/bambuddy:1.4.0'
+          - bambuddy_verify_app.network_mode == 'host'
+          - bambuddy_verify_app.restart == 'unless-stopped'
+          - bambuddy_verify_app.environment.TZ == 'America/New_York'
+          - bambuddy_verify_app.environment.PORT == '8000'
+          - bambuddy_verify_app.volumes == ['/opt/bambuddy/data:/app/data', '/opt/bambuddy/logs:/app/logs']
+          - bambuddy_verify_slicer.image == 'ghcr.io/maziggy/orca-slicer-api:bambuddy-1.4.0'
+          # The sidecar has no login, so it must never be published beyond loopback.
+          - bambuddy_verify_slicer.ports == ['127.0.0.1:3003:3000']
+        fail_msg: "docker-compose.yml did not render the expected service wiring"
+      vars:
+        bambuddy_verify_compose: >-
+          {{ bambuddy_verify_compose_content.content | b64decode | from_yaml }}
+        bambuddy_verify_app: "{{ bambuddy_verify_compose.services['bambuddy'] }}"
+        bambuddy_verify_slicer: "{{ bambuddy_verify_compose.services['orca-slicer-api'] }}"
+
+    - name: Stat the Bambuddy data directory
+      ansible.builtin.stat:
+        path: "{{ bambuddy_verify_base_dir }}/data"
+      register: bambuddy_verify_data_dir_stat
+
+    - name: Assert the Bambuddy data directory is private
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_data_dir_stat.stat.isdir
+          - bambuddy_verify_data_dir_stat.stat.mode == '0700'
+          - bambuddy_verify_data_dir_stat.stat.uid == 1000
+        fail_msg: "the Bambuddy data directory must be mode 0700, owned by uid 1000"
+
+    - name: Read the marker file
+      ansible.builtin.slurp:
+        src: "{{ bambuddy_verify_marker }}"
+      register: bambuddy_verify_marker_content
+
+    - name: Assert the marker file kept its contents
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_marker_content.content | b64decode == bambuddy_verify_marker_expected
+        fail_msg: "the marker file in the data directory was rewritten or lost"
+
+    - name: Inspect both containers
+      community.docker.docker_container_info:
+        name: "{{ item }}"
+      register: bambuddy_verify_containers
+      loop:
+        - bambuddy
+        - orca-slicer-api
+
+    - name: Assert both containers are running without restarts
+      ansible.builtin.assert:
+        that:
+          - item.container.State.Running == true
+          - item.container.RestartCount == 0
+        fail_msg: "{{ item.item }} is not running or has restarted"
+      loop: "{{ bambuddy_verify_containers.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Probe the Bambuddy health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/health
+        status_code: 200
+        timeout: 10
+      register: bambuddy_verify_health
+      retries: 30
+      delay: 5
+      until: bambuddy_verify_health.status == 200
+
+    - name: Probe the slicer sidecar health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3003/health
+        status_code: 200
+        timeout: 10
+      register: bambuddy_verify_slicer_health
+      retries: 30
+      delay: 5
+      until: bambuddy_verify_slicer_health.status == 200
+
+    - name: Read the Bambuddy settings
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/api/v1/settings/
+      register: bambuddy_verify_settings
+
+    - name: Assert Bambuddy slices through the sidecar
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_settings.json.use_slicer_api == true
+          - bambuddy_verify_settings.json.preferred_slicer == 'orcaslicer'
+          - bambuddy_verify_settings.json.orcaslicer_api_url == 'http://127.0.0.1:3003'
+        fail_msg: "Bambuddy is not pointed at the slicer sidecar"

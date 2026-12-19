@@ -7,6 +7,7 @@ Ansible collection that deploys Home Assistant Container with Docker Compose.
 | Role | Purpose |
 | --- | --- |
 | jacobpevans.home_assistant.airconnect | Deploys the AirConnect AirPlay bridge with Docker Compose. |
+| [jacobpevans.home_assistant.bambuddy](roles/bambuddy/README.md) | Deploys Bambuddy, a local Bambu Lab printer manager, with Docker Compose. |
 | jacobpevans.home_assistant.esphome | Deploys ESPHome with Docker Compose. |
 | jacobpevans.home_assistant.home_assistant | Deploys Home Assistant Container with Docker Compose. |
 | jacobpevans.home_assistant.matter_server | Deploys the Matter Server with Docker Compose. |

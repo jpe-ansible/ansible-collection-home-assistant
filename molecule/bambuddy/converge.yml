@@ -1,0 +1,34 @@
+---
+# Converge the bambuddy role on one container. Docker Engine is installed in
+# prepare, so the Compose deploy, both containers and the API calls run for
+# real. prepare pre-placed a marker file in the data directory; verify asserts
+# it survives. A non-default time zone is set so the rendered environment
+# carries a value the defaults do not.
+#
+# No secrets: the scenario adds no printer, and the role reads none.
+- name: Check-mode converge
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  vars:
+    bambuddy_timezone: America/New_York
+
+  tasks:
+    - name: Include bambuddy role
+      ansible.builtin.include_role:
+        name: bambuddy
+
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    bambuddy_timezone: America/New_York
+
+  tasks:
+    - name: Include bambuddy role
+      ansible.builtin.include_role:
+        name: bambuddy

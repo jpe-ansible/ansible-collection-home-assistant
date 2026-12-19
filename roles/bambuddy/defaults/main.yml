@@ -1,0 +1,54 @@
+---
+# Bambuddy, the self-hosted Bambu Lab printer manager, behind Docker Compose,
+# with the optional OrcaSlicer API sidecar that slices files server-side. The
+# role renders a Compose project under bambuddy_base_dir and applies it with
+# community.docker.docker_compose_v2. It assumes a running Docker daemon on
+# the target and does not install Docker itself.
+
+# --- Image / version ----------------------------------------------------------
+# renovate: datasource=docker depName=ghcr.io/maziggy/bambuddy
+bambuddy_version: "1.4.0"
+bambuddy_image: ghcr.io/maziggy/bambuddy
+
+# --- Paths ---------------------------------------------------------------------
+bambuddy_base_dir: /opt/bambuddy
+# Bambuddy keeps its database, including the printers' access codes, in here.
+# The role never deletes or overwrites the contents; see the role README.
+bambuddy_data_dir: "{{ bambuddy_base_dir }}/data"
+bambuddy_logs_dir: "{{ bambuddy_base_dir }}/logs"
+
+# --- Container -----------------------------------------------------------------
+bambuddy_container_name: bambuddy
+bambuddy_restart_policy: unless-stopped
+# The image's entrypoint takes ownership of the data and log directories as
+# this user and group, then drops to them.
+bambuddy_puid: 1000
+bambuddy_pgid: 1000
+bambuddy_timezone: Etc/UTC
+
+# --- Web UI and API ------------------------------------------------------------
+# TCP port of the web UI and API. Host networking means it is reachable on the
+# host directly.
+bambuddy_port: 8000
+# Sent as X-API-Key when non-empty. Bambuddy's login is off until it is
+# turned on in its settings, and then the API needs a key.
+bambuddy_api_key: ""
+
+# --- Slicer sidecar ------------------------------------------------------------
+bambuddy_slicer_enabled: true
+# Tagged bambuddy-<release>; renovate.json sets the versioning for these tags.
+# renovate: datasource=docker depName=ghcr.io/maziggy/orca-slicer-api
+bambuddy_slicer_version: "bambuddy-1.4.0"
+bambuddy_slicer_image: ghcr.io/maziggy/orca-slicer-api
+bambuddy_slicer_container_name: orca-slicer-api
+# Host port on 127.0.0.1. The sidecar has no login, so it is never published
+# beyond loopback. Bambuddy's virtual printer reserves 3000 and 3002.
+bambuddy_slicer_port: 3003
+bambuddy_slicer_max_upload_mb: 512
+
+# --- Printers ------------------------------------------------------------------
+# Printers to add, each { name, serial_number, ip_address, access_code } plus
+# optional `model`. A printer is matched by serial number and only added;
+# Bambuddy tests the printer's MQTT connection before it stores one, so the
+# printer must be in LAN Only Mode with Developer Mode on.
+bambuddy_printers: []

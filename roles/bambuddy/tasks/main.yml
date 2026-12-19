@@ -1,0 +1,115 @@
+---
+# Bambuddy and its slicer sidecar behind Docker Compose. The role assumes a
+# running Docker daemon on the target; it does not install or configure Docker.
+
+- name: Create the Bambuddy base directory
+  ansible.builtin.file:
+    path: "{{ bambuddy_base_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The image's entrypoint takes ownership of its data and logs as PUID:PGID, so
+# the role sets the same owner instead of reverting it each run. The data
+# directory holds printer access codes, so it stays private. state: directory
+# never touches existing contents, which must survive every converge.
+- name: Create the Bambuddy data and log directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ bambuddy_puid }}"
+    group: "{{ bambuddy_pgid }}"
+    mode: "0700"
+  loop:
+    - "{{ bambuddy_data_dir }}"
+    - "{{ bambuddy_logs_dir }}"
+
+# The Compose file carries deployment-specific values, so it stays root-only
+# and the task output is hidden.
+- name: Render the Bambuddy Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ bambuddy_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# In check mode the template task above writes nothing, so a project that does
+# not exist on disk yet cannot be deployed; the stat reads the real filesystem
+# state and the deploy task below skips in that case.
+- name: Stat the rendered Compose file
+  ansible.builtin.stat:
+    path: "{{ bambuddy_base_dir }}/docker-compose.yml"
+  register: bambuddy_compose_stat
+  check_mode: false
+
+# remove_orphans drops the sidecar when bambuddy_slicer_enabled turns false.
+- name: Deploy Bambuddy with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ bambuddy_base_dir }}"
+    state: present
+    pull: missing
+    remove_orphans: true
+  register: bambuddy_deploy_result
+  when: bambuddy_compose_stat.stat.exists
+
+- name: Configure Bambuddy through its API
+  when:
+    - bambuddy_compose_stat.stat.exists
+    - not ansible_check_mode
+  block:
+    - name: Wait for Bambuddy to answer
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/health"
+      register: bambuddy_health
+      until: bambuddy_health.status == 200
+      retries: 30
+      delay: 5
+
+    - name: Read the Bambuddy settings
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/settings/"
+        headers: "{{ bambuddy_api_headers }}"
+      register: bambuddy_settings_current
+      no_log: true
+
+    - name: Point Bambuddy at the slicer sidecar
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/settings"
+        method: PATCH
+        headers: "{{ bambuddy_api_headers }}"
+        body_format: json
+        body: "{{ bambuddy_slicer_settings }}"
+      changed_when: true
+      no_log: true
+      when: >-
+        (bambuddy_settings_current.json | dict2items
+          | selectattr('key', 'in', bambuddy_slicer_settings.keys() | list)
+          | items2dict) != bambuddy_slicer_settings
+
+    - name: List the printers Bambuddy knows
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/printers/"
+        headers: "{{ bambuddy_api_headers }}"
+      register: bambuddy_printers_current
+      no_log: true
+      when: bambuddy_printers | length > 0
+
+    # Bambuddy refuses a printer whose MQTT connection test fails, so a wrong
+    # access code or address fails this task instead of storing a dead card.
+    - name: Add the printers Bambuddy does not have yet
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/printers/"
+        method: POST
+        headers: "{{ bambuddy_api_headers }}"
+        body_format: json
+        body: "{{ item }}"
+      changed_when: true
+      no_log: true
+      loop: >-
+        {{ bambuddy_printers
+           | rejectattr('serial_number', 'in',
+               bambuddy_printers_current.json | default([]) | map(attribute='serial_number') | list)
+           | list }}
