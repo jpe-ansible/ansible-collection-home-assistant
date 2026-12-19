@@ -1,0 +1,30 @@
+---
+# Prepare a Docker host through the shared task file, then seed the data
+# directory with a marker that verify checks.
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Prepare a Docker host
+      ansible.builtin.include_tasks: ../resources/tasks/docker_host.yml
+
+    # Bambuddy keeps its database, with the printers' access codes, in the
+    # data directory, so the role must never delete or overwrite its contents.
+    # A marker file placed here before the role runs is how verify proves that.
+    - name: Create the Bambuddy data directory
+      ansible.builtin.file:
+        path: /opt/bambuddy/data
+        state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0700"
+
+    - name: Place the marker file in the data directory
+      ansible.builtin.copy:
+        dest: /opt/bambuddy/data/molecule-marker.txt
+        content: "bambuddy molecule marker\n"
+        owner: "1000"
+        group: "1000"
+        mode: "0644"

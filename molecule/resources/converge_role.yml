@@ -1,0 +1,25 @@
+---
+# Shared converge for a scenario that exercises one role: a check-mode pass,
+# then the real converge. Import it from a scenario's converge.yml with
+# molecule_role set to the role name; any other vars given on the import
+# reach the role in both passes.
+- name: Check-mode converge
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: true
+
+  tasks:
+    - name: Include the scenario role in check mode
+      ansible.builtin.include_role:
+        name: "{{ molecule_role }}"
+
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Include the scenario role
+      ansible.builtin.include_role:
+        name: "{{ molecule_role }}"

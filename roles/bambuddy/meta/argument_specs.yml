@@ -1,0 +1,157 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy Bambuddy and its slicer sidecar with Docker Compose.
+    options:
+      bambuddy_image:
+        type: str
+        default: ghcr.io/maziggy/bambuddy
+        description: Bambuddy image repository.
+      bambuddy_version:
+        type: str
+        default: "1.4.0"
+        description: Bambuddy image tag to deploy.
+      bambuddy_base_dir:
+        type: path
+        default: /opt/bambuddy
+        description: Directory holding the Docker Compose project.
+      bambuddy_data_dir:
+        type: path
+        description: >-
+          Bambuddy data directory, bind-mounted at /app/data. Holds the
+          database with the printers' access codes; the role never deletes or
+          overwrites its contents. Defaults to a data directory inside the
+          Compose project directory.
+      bambuddy_logs_dir:
+        type: path
+        description: >-
+          Bambuddy log directory, bind-mounted at /app/logs. Defaults to a logs
+          directory inside the Compose project directory.
+      bambuddy_container_name:
+        type: str
+        default: bambuddy
+        description: Name of the Bambuddy container.
+      bambuddy_restart_policy:
+        type: str
+        default: unless-stopped
+        description: Docker restart policy for both containers.
+      bambuddy_puid:
+        type: int
+        default: 1000
+        description: User the container runs as and owner of the data and log directories.
+      bambuddy_pgid:
+        type: int
+        default: 1000
+        description: Group the container runs as and group of the data and log directories.
+      bambuddy_timezone:
+        type: str
+        default: Etc/UTC
+        description: Time zone of the Bambuddy container.
+      bambuddy_port:
+        type: int
+        default: 8000
+        description: Port of the web UI and API on the host.
+      bambuddy_auth_enabled:
+        type: bool
+        default: true
+        description: Enable Bambuddy authentication and create the first administrator when setup is needed.
+      bambuddy_admin_username:
+        type: str
+        default: admin
+        description: Username for Bambuddy's first Administrator account.
+      bambuddy_admin_password:
+        type: str
+        default: ""
+        no_log: true
+        description: >-
+          Password for Bambuddy's first Administrator account. Required when
+          authentication is enabled. It must have at least eight characters,
+          with an uppercase letter, a lowercase letter, a digit and a special
+          character.
+      bambuddy_oidc_name:
+        type: str
+        default: SSO
+        description: Display name for the OIDC provider.
+      bambuddy_oidc_issuer_url:
+        type: str
+        default: ""
+        description: HTTPS issuer URL; set together with bambuddy_oidc_client_secret.
+      bambuddy_oidc_client_id:
+        type: str
+        default: bambuddy
+        description: OIDC client ID.
+      bambuddy_oidc_client_secret:
+        type: str
+        default: ""
+        no_log: true
+        description: OIDC client secret, required when an issuer URL is set.
+      bambuddy_oidc_autologin:
+        type: bool
+        default: true
+        description: Automatically redirect to the OIDC provider when login is needed.
+      bambuddy_oidc_auto_create_users:
+        type: bool
+        default: true
+        description: Automatically create a Bambuddy user after a successful OIDC login.
+      bambuddy_oidc_default_group:
+        type: str
+        default: ""
+        description: >-
+          Default Bambuddy group for OIDC users. Empty keeps Bambuddy's default
+          group, Viewers.
+      bambuddy_slicer_enabled:
+        type: bool
+        default: true
+        description: >-
+          Deploy the OrcaSlicer API sidecar and point Bambuddy's server-side
+          slicing at it. False removes the sidecar container and turns
+          use_slicer_api off; its named volume is kept.
+      bambuddy_slicer_image:
+        type: str
+        default: ghcr.io/maziggy/orca-slicer-api
+        description: Slicer sidecar image repository.
+      bambuddy_slicer_version:
+        type: str
+        default: bambuddy-1.4.0
+        description: Slicer sidecar image tag to deploy.
+      bambuddy_slicer_container_name:
+        type: str
+        default: orca-slicer-api
+        description: Name of the slicer sidecar container.
+      bambuddy_slicer_port:
+        type: int
+        default: 3003
+        description: Loopback port the slicer sidecar is published on.
+      bambuddy_slicer_max_upload_mb:
+        type: int
+        default: 512
+        description: Largest model file, in MB, the slicer sidecar accepts.
+      bambuddy_printers:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Printers to add, matched by serial number and only added. Bambuddy
+          tests each printer's MQTT connection before it stores it, so the
+          printer must be in LAN Only Mode with Developer Mode on.
+        options:
+          name:
+            type: str
+            required: true
+            description: Display name.
+          serial_number:
+            type: str
+            required: true
+            description: Printer serial number.
+          ip_address:
+            type: str
+            required: true
+            description: Printer address on the local network.
+          access_code:
+            type: str
+            required: true
+            no_log: true
+            description: LAN access code shown on the printer's screen.
+          model:
+            type: str
+            description: Printer model, for example P1S.

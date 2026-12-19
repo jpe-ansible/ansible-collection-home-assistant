@@ -6,29 +6,8 @@
 # so the rendered command carries a value the defaults do not.
 #
 # No secrets: the scenario sets none, and the role reads none.
-- name: Check-mode converge
-  hosts: all
-  become: true
-  gather_facts: false
-  check_mode: true
-
+- name: Converge matter_server
+  ansible.builtin.import_playbook: ../resources/converge_role.yml
   vars:
+    molecule_role: matter_server
     matter_server_log_level: debug
-
-  tasks:
-    - name: Include matter_server role
-      ansible.builtin.include_role:
-        name: matter_server
-
-- name: Converge
-  hosts: all
-  become: true
-  gather_facts: false
-
-  vars:
-    matter_server_log_level: debug
-
-  tasks:
-    - name: Include matter_server role
-      ansible.builtin.include_role:
-        name: matter_server

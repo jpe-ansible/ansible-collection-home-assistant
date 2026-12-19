@@ -1,0 +1,16 @@
+---
+# Converge the bambuddy role on one container. Docker Engine is installed in
+# prepare, so the Compose deploy, both containers and the API calls run for
+# real. prepare pre-placed a marker file in the data directory; verify asserts
+# it survives. A non-default time zone is set so the rendered environment
+# carries a value the defaults do not.
+#
+# Documentation-only scenario credentials; no OIDC provider or printer is
+# configured.
+- name: Converge bambuddy
+  ansible.builtin.import_playbook: ../resources/converge_role.yml
+  vars:
+    molecule_role: bambuddy
+    bambuddy_timezone: America/New_York
+    bambuddy_admin_password: Molecule-Example-1
+    bambuddy_oidc_issuer_url: ""

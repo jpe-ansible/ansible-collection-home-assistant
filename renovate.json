@@ -2,5 +2,17 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>JacobPEvans/.github"
+  ],
+  "packageRules": [
+    {
+      "description": "The slicer sidecar tags each build after the Bambuddy release it ships with.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/maziggy/orca-slicer-api"
+      ],
+      "versioning": "regex:^bambuddy-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    }
   ]
 }

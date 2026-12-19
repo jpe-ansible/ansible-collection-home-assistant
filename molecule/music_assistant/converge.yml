@@ -6,29 +6,8 @@
 # the rendered command carries a value the defaults do not.
 #
 # No secrets: the scenario sets none, and the role reads none.
-- name: Check-mode converge the music_assistant role on the fresh host
-  hosts: all
-  become: true
-  gather_facts: false
-  check_mode: true
-
+- name: Converge music_assistant
+  ansible.builtin.import_playbook: ../resources/converge_role.yml
   vars:
+    molecule_role: music_assistant
     music_assistant_log_level: debug
-
-  tasks:
-    - name: Include music_assistant role
-      ansible.builtin.include_role:
-        name: music_assistant
-
-- name: Converge
-  hosts: all
-  become: true
-  gather_facts: false
-
-  vars:
-    music_assistant_log_level: debug
-
-  tasks:
-    - name: Include music_assistant role
-      ansible.builtin.include_role:
-        name: music_assistant
