@@ -17,7 +17,7 @@ wyoming_piper_port: 10200
 wyoming_whisper_enabled: true
 wyoming_whisper_image: rhasspy/wyoming-whisper
 # renovate: datasource=docker depName=rhasspy/wyoming-whisper
-wyoming_whisper_version: "3.12.0"
+wyoming_whisper_version: "3.13.0"
 wyoming_whisper_model: tiny-int8
 wyoming_whisper_language: en
 
@@ -25,5 +25,5 @@ wyoming_whisper_language: en
 wyoming_piper_enabled: true
 wyoming_piper_image: rhasspy/wyoming-piper
 # renovate: datasource=docker depName=rhasspy/wyoming-piper
-wyoming_piper_version: "2.5.6"
+wyoming_piper_version: "2.5.7"
 wyoming_piper_voice: en_US-lessac-medium
