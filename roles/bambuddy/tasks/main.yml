@@ -5,10 +5,15 @@
 - name: Require an administrator password when Bambuddy authentication is enabled
   ansible.builtin.assert:
     that:
-      - bambuddy_admin_password | string | length >= 6
+      - bambuddy_admin_password | string | length >= 8
+      - bambuddy_admin_password is search('[A-Z]')
+      - bambuddy_admin_password is search('[a-z]')
+      - bambuddy_admin_password is search('[0-9]')
+      - bambuddy_admin_password is search('[^A-Za-z0-9]')
     fail_msg: >-
-      bambuddy_admin_password must contain at least six characters when
-      bambuddy_auth_enabled is true.
+      bambuddy_admin_password must have at least eight characters with an
+      uppercase letter, a lowercase letter, a digit and a special character,
+      as Bambuddy's setup requires, when bambuddy_auth_enabled is true.
     quiet: true
   when: bambuddy_auth_enabled | bool
   no_log: true

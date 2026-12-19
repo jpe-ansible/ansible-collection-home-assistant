@@ -47,7 +47,8 @@ only.
 ## Authentication and OIDC
 
 bambuddy_auth_enabled defaults to true. Set bambuddy_admin_password to a
-vault-backed password of at least six characters; bambuddy_admin_username
+vault-backed password of at least eight characters, with an uppercase letter,
+a lowercase letter, a digit and a special character; bambuddy_admin_username
 defaults to admin. To enable OIDC, set bambuddy_oidc_issuer_url to an HTTPS
 issuer and provide bambuddy_oidc_client_secret; the default provider name is
 SSO, client ID is bambuddy, autologin and automatic user creation are on, and

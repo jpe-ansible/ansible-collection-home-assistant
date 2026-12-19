@@ -65,7 +65,9 @@ argument_specs:
         no_log: true
         description: >-
           Password for Bambuddy's first Administrator account. Required when
-          authentication is enabled and must contain at least six characters.
+          authentication is enabled. It must have at least eight characters,
+          with an uppercase letter, a lowercase letter, a digit and a special
+          character.
       bambuddy_oidc_name:
         type: str
         default: SSO
