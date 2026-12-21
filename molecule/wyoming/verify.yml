@@ -10,13 +10,14 @@
     wyoming_verify_base_dir: /opt/wyoming
     wyoming_verify_whisper_container: wyoming-whisper
     wyoming_verify_piper_container: wyoming-piper
+    # Literals, deliberately: verify must fail if a default changes unannounced.
+    # Renovate updates them in the same pull request as the role defaults.
+    # renovate: datasource=docker depName=rhasspy/wyoming-whisper
+    wyoming_verify_whisper_version: "3.12.0"
+    # renovate: datasource=docker depName=rhasspy/wyoming-piper
+    wyoming_verify_piper_version: "2.5.6"
 
   tasks:
-    - name: Load the role's image versions
-      ansible.builtin.include_vars:
-        file: "{{ playbook_dir }}/../../roles/wyoming/defaults/main.yml"
-        name: wyoming_verify_defaults
-
     - name: Stat the rendered Compose file
       ansible.builtin.stat:
         path: "{{ wyoming_verify_base_dir }}/docker-compose.yml"
@@ -37,15 +38,11 @@
     - name: Assert both Compose services use the expected pinned images and arguments
       ansible.builtin.assert:
         that:
-          - >-
-            wyoming_verify_compose.services['wyoming-whisper'].image
-            == 'rhasspy/wyoming-whisper:' ~ wyoming_verify_defaults.wyoming_whisper_version
+          - wyoming_verify_compose.services['wyoming-whisper'].image == 'rhasspy/wyoming-whisper:' ~ wyoming_verify_whisper_version
           - wyoming_verify_compose.services['wyoming-whisper'].command == ['--model', 'tiny-int8', '--language', 'en']
           - wyoming_verify_compose.services['wyoming-whisper'].ports == ['127.0.0.1:10300:10300']
           - wyoming_verify_compose.services['wyoming-whisper'].volumes == ['/opt/wyoming/whisper:/data']
-          - >-
-            wyoming_verify_compose.services['wyoming-piper'].image
-            == 'rhasspy/wyoming-piper:' ~ wyoming_verify_defaults.wyoming_piper_version
+          - wyoming_verify_compose.services['wyoming-piper'].image == 'rhasspy/wyoming-piper:' ~ wyoming_verify_piper_version
           - wyoming_verify_compose.services['wyoming-piper'].command == ['--voice', 'en_US-lessac-medium']
           - wyoming_verify_compose.services['wyoming-piper'].ports == ['127.0.0.1:10200:10200']
           - wyoming_verify_compose.services['wyoming-piper'].volumes == ['/opt/wyoming/piper:/data']
