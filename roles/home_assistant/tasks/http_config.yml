@@ -159,6 +159,21 @@
         - home_assistant_http_needs_change | bool
         - not ansible_check_mode
       block:
+        # Home Assistant answers HTTP while it still starts, but refuses
+        # http/config/configure with not_running until startup has finished.
+        - name: Wait for Home Assistant to finish starting
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ home_assistant_port }}/api/config"
+            headers:
+              Authorization: "Bearer {{ home_assistant_api_token }}"
+            timeout: 5
+          register: home_assistant_http_state
+          retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+          delay: 5
+          until: (home_assistant_http_state.json | default({})).state | default('') == 'RUNNING'
+          changed_when: false
+          no_log: true
+
         - name: Store the pending http config and restart Home Assistant
           ansible.builtin.command:
             argv:
