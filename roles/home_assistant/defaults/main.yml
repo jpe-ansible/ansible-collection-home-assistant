@@ -6,7 +6,7 @@
 
 # --- Image / version ----------------------------------------------------------
 # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
-home_assistant_version: "2026.12.2"
+home_assistant_version: "2026.12.3"
 home_assistant_image: ghcr.io/home-assistant/home-assistant
 
 # --- Paths ---------------------------------------------------------------------

@@ -9,7 +9,7 @@ argument_specs:
         description: Home Assistant Container image repository.
       home_assistant_version:
         type: str
-        default: "2026.12.2"
+        default: "2026.12.3"
         description: Home Assistant Container image tag to deploy.
       home_assistant_base_dir:
         type: path
