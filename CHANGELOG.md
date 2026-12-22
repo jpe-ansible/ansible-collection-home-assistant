@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.0...v0.5.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **home_assistant:** deploy Home Assistant 2026.12.3 ([#33](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/33)) ([f9d185b](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/f9d185b30c082ef7d7fcad3743809809224182f2))
+* **home_assistant:** wait for startup before staging http settings ([#34](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/34)) ([a607e26](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/a607e263f36274c34a987d8b251c2ff527f2ba6f))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.4.1...v0.5.0) (2026-12-19)
 
 
