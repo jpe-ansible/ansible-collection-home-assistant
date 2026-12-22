@@ -25,6 +25,10 @@ services:
       - {{ (wyoming_bind_address ~ ':' ~ (wyoming_piper_port | string) ~ ':10200') | to_json }}
     volumes:
       - {{ (wyoming_piper_data_dir ~ ':/data') | to_json }}
+      # Piper starts one thread per core it finds here. In a container guest the
+      # kernel lists every core of the physical host, which makes speech slow.
+      - "/sys/devices/system/cpu/online:/sys/devices/system/cpu/present:ro"
+      - "/sys/devices/system/cpu/online:/sys/devices/system/cpu/possible:ro"
     command:
       - "--voice"
       - {{ wyoming_piper_voice | string | to_json }}

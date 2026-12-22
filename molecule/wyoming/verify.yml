@@ -49,7 +49,11 @@
             == 'rhasspy/wyoming-piper:' ~ wyoming_verify_piper_version
           - wyoming_verify_compose.services['wyoming-piper'].command == ['--voice', 'en_US-lessac-medium']
           - wyoming_verify_compose.services['wyoming-piper'].ports == ['127.0.0.1:10200:10200']
-          - wyoming_verify_compose.services['wyoming-piper'].volumes == ['/opt/wyoming/piper:/data']
+          - >-
+            wyoming_verify_compose.services['wyoming-piper'].volumes
+            == ['/opt/wyoming/piper:/data',
+                '/sys/devices/system/cpu/online:/sys/devices/system/cpu/present:ro',
+                '/sys/devices/system/cpu/online:/sys/devices/system/cpu/possible:ro']
         fail_msg: Compose is missing expected Wyoming service wiring
       vars:
         wyoming_verify_compose: >-

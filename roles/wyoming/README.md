@@ -28,6 +28,9 @@ The default Whisper model is `tiny-int8`, with language `en`. The default
 Piper voice is `en_US-lessac-medium`. Both services download their models into
 their own data directory and retain those files across role runs.
 
+Piper sees only the cores that are online on the target, so it starts a
+matching number of threads when the target is itself a container guest.
+
 ## Variables
 
 | Variable | Default | Purpose |
