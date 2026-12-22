@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.1...v0.5.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **wyoming:** start one Piper thread per core of the target ([#36](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/36)) ([e596feb](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/e596feb27c49066173f227b2a3294414cbb42b40))
+
 ## [0.5.1](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.0...v0.5.1) (2026-12-22)
 
 
