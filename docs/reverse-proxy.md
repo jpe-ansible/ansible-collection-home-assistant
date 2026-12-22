@@ -30,8 +30,9 @@ the target and, once Home Assistant answers its readiness probe:
    and the built-in default;
 2. stages the desired config with `http/config/configure` when the stable
    config does not already set `use_x_forwarded_for: true` with exactly your
-   trusted proxies. Home Assistant stores it as the *pending* config and
-   restarts to trial it;
+   trusted proxies. The role first waits until Home Assistant reports the
+   state `RUNNING`, because the command is refused during startup. Home
+   Assistant stores the config as *pending* and restarts to trial it;
 3. waits for Home Assistant to answer locally again and, when
    `home_assistant_http_check_url` is set, for that URL to answer HTTP 200
    through the reverse proxy;
