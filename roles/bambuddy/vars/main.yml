@@ -4,8 +4,9 @@
 bambuddy_slicer_bind_address: "127.0.0.1"
 bambuddy_url: "http://localhost:{{ bambuddy_port }}"
 # The settings the role owns. Everything else stays as set in the UI.
-bambuddy_slicer_settings: >-
-  {{ {'use_slicer_api': true,
+bambuddy_owned_settings: >-
+  {{ ({'use_slicer_api': true,
       'preferred_slicer': 'orcaslicer',
       'orcaslicer_api_url': 'http://' ~ bambuddy_slicer_bind_address ~ ':' ~ bambuddy_slicer_port}
-     if bambuddy_slicer_enabled | bool else {'use_slicer_api': false} }}
+     if bambuddy_slicer_enabled | bool else {'use_slicer_api': false})
+     | combine({'external_url': bambuddy_external_url} if bambuddy_external_url | length > 0 else {}) }}

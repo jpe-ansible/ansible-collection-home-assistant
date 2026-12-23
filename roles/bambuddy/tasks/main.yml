@@ -243,12 +243,12 @@
           ({{ bambuddy_settings_current.content_type | default('no content type') }}), not a settings object.
         quiet: true
 
-    - name: Point Bambuddy at the slicer sidecar
+    - name: Apply the settings the role owns
       ansible.builtin.uri:
         url: "{{ bambuddy_url }}/api/v1/settings"
         method: PATCH
         body_format: json
-        body: "{{ bambuddy_slicer_settings }}"
+        body: "{{ bambuddy_owned_settings }}"
         status_code: [200, 204]
         follow_redirects: none
         headers: "{{ bambuddy_api_headers }}"
@@ -256,8 +256,8 @@
       no_log: true
       when: >-
         (bambuddy_settings_current.content | from_json | dict2items
-          | selectattr('key', 'in', bambuddy_slicer_settings.keys() | list)
-          | items2dict) != bambuddy_slicer_settings
+          | selectattr('key', 'in', bambuddy_owned_settings.keys() | list)
+          | items2dict) != bambuddy_owned_settings
 
     - name: List the printers Bambuddy knows
       ansible.builtin.uri:

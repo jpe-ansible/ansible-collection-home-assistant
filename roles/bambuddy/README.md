@@ -53,8 +53,9 @@ defaults to admin. To enable OIDC, set bambuddy_oidc_issuer_url to an HTTPS
 issuer and provide bambuddy_oidc_client_secret; the default provider name is
 SSO, client ID is bambuddy, autologin and automatic user creation are on, and
 an empty bambuddy_oidc_default_group keeps Bambuddy's Viewers default. The role
-keeps OIDC values in a root-only env file. Register this callback URI at the
-provider: `https://<bambuddy-host>/api/v1/auth/oidc/callback`.
+keeps OIDC values in a root-only env file. Set bambuddy_external_url to the
+address people open, `https://<bambuddy-host>`, and register this callback URI
+at the provider: `https://<bambuddy-host>/api/v1/auth/oidc/callback`.
 
 ## Data
 

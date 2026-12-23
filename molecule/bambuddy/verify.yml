@@ -186,12 +186,13 @@
       no_log: true
       register: bambuddy_verify_settings
 
-    - name: Assert Bambuddy slices through the sidecar
+    - name: Assert Bambuddy has the settings the role owns
       ansible.builtin.assert:
         that:
           - bambuddy_verify_settings_body.use_slicer_api == true
           - bambuddy_verify_settings_body.preferred_slicer == 'orcaslicer'
           - bambuddy_verify_settings_body.orcaslicer_api_url == 'http://' ~ bambuddy_slicer_bind_address ~ ':3003'
-        fail_msg: "Bambuddy is not pointed at the slicer sidecar"
+          - bambuddy_verify_settings_body.external_url == 'https://bambuddy.example.com'
+        fail_msg: "Bambuddy lacks the slicer sidecar or the external address"
       vars:
         bambuddy_verify_settings_body: "{{ bambuddy_verify_settings.content | from_json }}"
