@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.2...v0.5.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bambuddy:** set the address people open Bambuddy at ([#38](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/38)) ([00c512d](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/00c512dc45c3c78db3919c06b2fe2844716b9030))
+
 ## [0.5.2](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.1...v0.5.2) (2026-12-22)
 
 
