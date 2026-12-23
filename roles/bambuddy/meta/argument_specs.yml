@@ -51,6 +51,13 @@ argument_specs:
         type: int
         default: 8000
         description: Port of the web UI and API on the host.
+      bambuddy_external_url:
+        type: str
+        default: ""
+        description: >-
+          Address people open Bambuddy at, without a trailing slash. Bambuddy
+          builds the OIDC callback URI from it. Empty leaves the value set in
+          the UI.
       bambuddy_auth_enabled:
         type: bool
         default: true

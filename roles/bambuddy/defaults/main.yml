@@ -30,6 +30,10 @@ bambuddy_timezone: Etc/UTC
 # TCP port of the web UI and API. Host networking means it is reachable on the
 # host directly.
 bambuddy_port: 8000
+# Address people open Bambuddy at, without a trailing slash. Bambuddy builds
+# the OIDC callback URI and the links in its messages from it. Empty leaves the
+# value set in the UI.
+bambuddy_external_url: ""
 
 # --- Authentication ------------------------------------------------------------
 # Authentication is enabled by default. Supply a vault-backed password with

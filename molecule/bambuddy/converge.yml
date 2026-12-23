@@ -14,3 +14,4 @@
     bambuddy_timezone: America/New_York
     bambuddy_admin_password: Molecule-Example-1
     bambuddy_oidc_issuer_url: ""
+    bambuddy_external_url: https://bambuddy.example.com
