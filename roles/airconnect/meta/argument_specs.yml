@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       airconnect_config_dir:
         type: path
+        default: "{{ airconnect_base_dir }}/config"
         description: >-
           AirConnect configuration directory, bind-mounted at /config.
           Defaults to a config directory inside the Compose project

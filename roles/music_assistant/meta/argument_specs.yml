@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       music_assistant_data_dir:
         type: path
+        default: "{{ music_assistant_base_dir }}/data"
         description: >-
           Music Assistant data directory, bind-mounted at /data. Holds the
           streaming-provider credentials and library data; the role never

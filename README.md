@@ -16,6 +16,10 @@ Ansible collection that deploys Home Assistant Container with Docker Compose.
 | jacobpevans.home_assistant.ring_mqtt | Deploys ring-mqtt, the Ring-to-MQTT bridge, with Docker Compose. |
 | jacobpevans.home_assistant.wyoming | Deploys Wyoming Whisper speech-to-text and Piper text-to-speech with Docker Compose. |
 
+## Tested with
+
+- `ansible-core` 2.21 and 2.22
+
 ## Install
 
 Add this collection to `requirements.yml`:
@@ -25,6 +29,13 @@ collections:
   - name: https://github.com/jpe-ansible/ansible-collection-home-assistant.git
     type: git
     version: v0
+```
+
+To build and install locally:
+
+```sh
+ansible-galaxy collection build
+ansible-galaxy collection install ./jacobpevans-home_assistant-*.tar.gz
 ```
 
 The role deploys containers, so it also needs the collection in this
@@ -66,6 +77,13 @@ Every role variable is documented in the role's
 molecule test -s home_assistant
 molecule test -s mosquitto
 ```
+
+## Support and contributing
+
+- Issues: [GitHub Issues](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues)
+- Code of conduct: [Ansible Code of Conduct](https://docs.ansible.com/ansible/latest/community/code_of_conduct.html)
+- Releases: semantic versioning; changelog in [CHANGELOG.md](CHANGELOG.md)
+- Contributing: [Ansible collection guide](https://docs.ansible.com/projects/ansible/latest/community/collection_contributors/collection_requirements.html)
 
 ## Licence
 

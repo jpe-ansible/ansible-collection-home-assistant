@@ -9,11 +9,13 @@ argument_specs:
         description: Directory holding the Wyoming Docker Compose project.
       wyoming_whisper_data_dir:
         type: path
+        default: "{{ wyoming_base_dir }}/whisper"
         description: >-
           Persistent model data directory bind-mounted at /data for Whisper.
           Defaults to <wyoming_base_dir>/whisper.
       wyoming_piper_data_dir:
         type: path
+        default: "{{ wyoming_base_dir }}/piper"
         description: >-
           Persistent model data directory bind-mounted at /data for Piper.
           Defaults to <wyoming_base_dir>/piper.
