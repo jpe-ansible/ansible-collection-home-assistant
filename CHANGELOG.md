@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.3...v0.6.0) (2026-12-25)
+
+
+### Features
+
+* meet the Ansible collection requirements ([#41](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/41)) ([dabb55d](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/dabb55ddeb9c6223075b015179b7e9c6aa1050cf))
+
 ## [0.5.3](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.2...v0.5.3) (2026-12-23)
 
 
