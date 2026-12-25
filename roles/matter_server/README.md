@@ -11,11 +11,20 @@ multicast, which a bridged Docker network does not carry. See
 [docs/matter_server.md](../../docs/matter_server.md) for the host-networking
 and `security_opt` rationale, and for moving an installation between hosts.
 
-## Image
+## Variables
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `matter_server_image` | Matter Server image repository. | `ghcr.io/home-assistant-libs/python-matter-server` |
+| `matter_server_version` | Image tag to deploy; pinned exactly, Renovate proposes updates. | `8.1.0` |
+| `matter_server_base_dir` | Directory holding the Docker Compose project. | `/opt/matter-server` |
+| `matter_server_data_dir` | Data directory bind-mounted at `/data`; holds the fabric credentials. | `{{ matter_server_base_dir }}/data` |
+| `matter_server_container_name` | Name of the container. | `matter-server` |
+| `matter_server_restart_policy` | Docker restart policy. | `unless-stopped` |
+| `matter_server_port` | TCP port the WebSocket server listens on. | `5580` |
+| `matter_server_primary_interface` | Interface for the IPv6 link-local addresses; empty means automatic. | `""` |
+| `matter_server_log_level` | One of `critical`, `error`, `warning`, `info`, `debug`, `verbose`. | `info` |
+| `matter_server_paa_root_cert_dir` | In-container PAA root certificate directory. | `/data/credentials` |
 
 ## Usage
 

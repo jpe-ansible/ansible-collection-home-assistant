@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       ring_mqtt_data_dir:
         type: path
+        default: "{{ ring_mqtt_base_dir }}/data"
         description: >-
           Persistent data directory, bind-mounted at /data. Holds the rendered
           config.json and the ring-state.json that ring-mqtt writes and rotates

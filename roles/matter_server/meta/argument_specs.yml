@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       matter_server_data_dir:
         type: path
+        default: "{{ matter_server_base_dir }}/data"
         description: >-
           Matter Server data directory, bind-mounted at /data. Holds the
           Matter fabric credentials and node data; the role never deletes or

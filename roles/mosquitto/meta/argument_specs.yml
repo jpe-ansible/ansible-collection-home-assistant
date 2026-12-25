@@ -17,17 +17,20 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       mosquitto_config_dir:
         type: path
+        default: "{{ mosquitto_base_dir }}/config"
         description: >-
           Mosquitto configuration directory, bind-mounted at
           /mosquitto/config. Defaults to a config directory inside the Compose
           project directory.
       mosquitto_data_dir:
         type: path
+        default: "{{ mosquitto_base_dir }}/data"
         description: >-
           Mosquitto data directory, bind-mounted at /mosquitto/data. Defaults
           to a data directory inside the Compose project directory.
       mosquitto_log_dir:
         type: path
+        default: "{{ mosquitto_base_dir }}/log"
         description: >-
           Mosquitto log directory, bind-mounted at /mosquitto/log. Defaults to
           a log directory inside the Compose project directory.

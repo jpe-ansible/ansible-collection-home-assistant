@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       bambuddy_data_dir:
         type: path
+        default: "{{ bambuddy_base_dir }}/data"
         description: >-
           Bambuddy data directory, bind-mounted at /app/data. Holds the
           database with the printers' access codes; the role never deletes or
@@ -24,6 +25,7 @@ argument_specs:
           Compose project directory.
       bambuddy_logs_dir:
         type: path
+        default: "{{ bambuddy_base_dir }}/logs"
         description: >-
           Bambuddy log directory, bind-mounted at /app/logs. Defaults to a logs
           directory inside the Compose project directory.

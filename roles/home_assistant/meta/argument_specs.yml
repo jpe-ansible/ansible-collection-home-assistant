@@ -17,6 +17,7 @@ argument_specs:
         description: Directory holding the Docker Compose project.
       home_assistant_config_dir:
         type: path
+        default: "{{ home_assistant_base_dir }}/config"
         description: >-
           Home Assistant configuration directory, bind-mounted at /config.
           Defaults to a config directory inside the Compose project directory.
@@ -88,6 +89,7 @@ argument_specs:
       home_assistant_api_token:
         type: str
         default: ""
+        no_log: true
         description: >-
           Long-lived admin access token used to call the HTTP configuration
           WebSocket API on the target (no_log; pass it from a vault). Empty
@@ -106,6 +108,7 @@ argument_specs:
         description: Version of homeassistant-cli installed for the HTTP configuration calls.
       home_assistant_cli_venv:
         type: path
+        default: "{{ home_assistant_base_dir }}/.hass-cli"
         description: >-
           Virtualenv homeassistant-cli is installed into. Defaults to a
           directory inside the Compose project directory.

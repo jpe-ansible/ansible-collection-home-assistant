@@ -22,6 +22,8 @@ tags:
   - compose
   - selfhosted
 repository: https://github.com/jpe-ansible/ansible-collection-home-assistant
+documentation: https://github.com/jpe-ansible/ansible-collection-home-assistant
+homepage: https://github.com/jpe-ansible/ansible-collection-home-assistant
 issues: https://github.com/jpe-ansible/ansible-collection-home-assistant/issues
 build_ignore:
   - "*.tar.gz"
