@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.0...0.6.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **ci:** install the collection that the Molecule driver needs ([#45](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/45)) ([f2a9158](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/f2a91582ff3239396aa742e0a2729151cd854c2a))
+* tag releases without a prefix ([#43](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/43)) ([4075359](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/407535975f417184252212991e4a2bd29cc9f16d))
+
 ## [0.6.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/v0.5.3...v0.6.0) (2026-12-25)
 
 
