@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.1...0.6.2) (2026-12-27)
+
+
+### Performance
+
+* **ci:** run Ansible lint once ([#46](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/46)) ([c13288e](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/c13288e3a6da02f3c7030804b69425703d52d9f3))
+
 ## [0.6.1](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.0...0.6.1) (2026-12-27)
 
 
