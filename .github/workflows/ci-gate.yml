@@ -24,6 +24,8 @@ jobs:
       pull-requests: read
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
+      # The collection workflow lints the same files.
+      ansible_lint: false
       molecule: true
       molecule_scenarios: '[]'
       molecule_discover_scenarios: true
