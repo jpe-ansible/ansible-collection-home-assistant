@@ -1,4 +1,7 @@
 ---
 collections:
+  # Molecule's Docker driver needs it.
+  - name: ansible.posix
+    version: "2.2.2"
   - name: community.docker
     version: ">=3.13.0"
