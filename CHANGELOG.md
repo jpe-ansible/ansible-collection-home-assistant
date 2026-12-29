@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.2...0.6.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **galaxy:** ship only the files of the collection ([#48](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/48)) ([69ae5af](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/69ae5affaa58915ed67e793402012dbcef540834))
+
 ## [0.6.2](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.1...0.6.2) (2026-12-27)
 
 
