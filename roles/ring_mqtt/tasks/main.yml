@@ -32,11 +32,6 @@
   no_log: true
   notify: Restart ring_mqtt
 
-- name: Calculate the ring-mqtt configuration checksum
-  ansible.builtin.set_fact:
-    ring_mqtt_config_checksum: "{{ lookup('template', role_path ~ '/templates/config.json.j2') | hash('sha256') }}"
-  no_log: true
-
 # The Compose file carries no credentials — the broker settings live in
 # config.json — so it stays world-readable.
 - name: Render the ring-mqtt Compose file
@@ -47,7 +42,6 @@
     group: root
     mode: "0644"
   register: ring_mqtt_compose_render
-  no_log: true
 
 - name: Stat the ring-mqtt Compose file
   ansible.builtin.stat:

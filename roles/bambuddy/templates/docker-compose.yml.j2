@@ -5,8 +5,6 @@ services:
     image: "{{ bambuddy_image }}:{{ bambuddy_version }}"
     container_name: "{{ bambuddy_container_name }}"
     restart: "{{ bambuddy_restart_policy }}"
-    labels:
-      "jacobpevans.config-checksum": "{{ bambuddy_config_checksum }}"
     # Host networking, as upstream ships it: printer discovery uses SSDP
     # multicast, and the virtual printer listens on the slicer's own ports.
     network_mode: "host"

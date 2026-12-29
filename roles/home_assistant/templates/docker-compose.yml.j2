@@ -5,8 +5,6 @@ services:
     image: {{ home_assistant_image }}:{{ home_assistant_version }}
     container_name: {{ home_assistant_container_name }}
     restart: {{ home_assistant_restart_policy }}
-    labels:
-      "jacobpevans.config-checksum": "{{ home_assistant_config_checksum }}"
     network_mode: {{ home_assistant_network_mode }}
 {% if home_assistant_network_mode != 'host' %}
     ports:
