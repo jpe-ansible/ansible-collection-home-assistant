@@ -74,6 +74,13 @@
   notify: Restart bambuddy
   when: bambuddy_oidc_issuer_url | length == 0
 
+- name: Calculate the Bambuddy configuration checksum
+  ansible.builtin.set_fact:
+    bambuddy_config_checksum: >-
+      {{ (lookup('template', role_path ~ '/templates/bambuddy.env.j2')
+          if bambuddy_oidc_issuer_url | length > 0 else '') | hash('sha256') }}
+  no_log: true
+
 # The image's entrypoint takes ownership of its data and logs as PUID:PGID, so
 # the role sets the same owner instead of reverting it each run. The data
 # directory holds printer access codes, so it stays private. state: directory

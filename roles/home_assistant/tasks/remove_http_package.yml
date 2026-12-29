@@ -1,0 +1,25 @@
+---
+# The role removes only the package it previously rendered.
+- name: Stat the reverse-proxy http package
+  ansible.builtin.stat:
+    path: "{{ home_assistant_config_dir }}/packages/http.yaml"
+  register: home_assistant_http_package_stat
+  check_mode: false
+
+- name: Read the reverse-proxy http package
+  ansible.builtin.slurp:
+    src: "{{ home_assistant_config_dir }}/packages/http.yaml"
+  register: home_assistant_http_package
+  when: home_assistant_http_package_stat.stat.exists
+  no_log: true
+
+- name: Remove the reverse-proxy http package
+  ansible.builtin.file:
+    path: "{{ home_assistant_config_dir }}/packages/http.yaml"
+    state: absent
+  when:
+    - not (home_assistant_http_package.skipped | default(false))
+    - >-
+      (home_assistant_http_package.content | b64decode)
+      is search('(?m)^# Home Assistant http settings for reverse-proxy deployments, loaded as a$')
+  notify: Restart home_assistant

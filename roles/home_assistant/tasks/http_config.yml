@@ -154,6 +154,9 @@
       when: home_assistant_cli_venv_after_install.stat.exists
 
     - name: Apply the desired http config
+      vars:
+        home_assistant_http_readiness_retries: >-
+          {{ [[((home_assistant_readiness_timeout | int) // 15), 1] | max, 20] | min }}
       when:
         - home_assistant_cli_venv_after_install.stat.exists
         - home_assistant_http_needs_change | bool
@@ -168,7 +171,7 @@
               Authorization: "Bearer {{ home_assistant_api_token }}"
             timeout: 5
           register: home_assistant_http_state
-          retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+          retries: "{{ home_assistant_http_readiness_retries }}"
           delay: 5
           until: (home_assistant_http_state.json | default({})).state | default('') == 'RUNNING'
           changed_when: false
@@ -204,7 +207,7 @@
             follow_redirects: none
             timeout: 5
           register: home_assistant_http_readiness_response
-          retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+          retries: "{{ home_assistant_http_readiness_retries }}"
           delay: 5
           until: home_assistant_http_readiness_response.status | default(0) in [200, 302]
           changed_when: false
@@ -217,7 +220,7 @@
             status_code: 200
             timeout: 10
           register: home_assistant_http_check_response
-          retries: "{{ [((home_assistant_readiness_timeout | int) // 5), 1] | max }}"
+          retries: "{{ home_assistant_http_readiness_retries }}"
           delay: 5
           until: home_assistant_http_check_response.status | default(0) == 200
           failed_when: false

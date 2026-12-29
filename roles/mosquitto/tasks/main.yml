@@ -320,6 +320,13 @@
 # The Compose file references the TLS key file when TLS is enabled, so it
 # stays root-only and the task output is hidden, as for the home_assistant
 # role.
+- name: Calculate the Mosquitto configuration checksum
+  ansible.builtin.set_fact:
+    mosquitto_config_checksum: >-
+      {{ (lookup('template', role_path ~ '/templates/mosquitto.conf.j2')
+          ~ mosquitto_users_fingerprint_expected) | hash('sha256') }}
+  no_log: true
+
 - name: Render the Mosquitto Compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2

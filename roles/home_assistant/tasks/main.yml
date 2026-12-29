@@ -16,6 +16,11 @@
   loop_control:
     label: "{{ item.path }}"
 
+- name: Calculate the Home Assistant managed configuration checksum
+  ansible.builtin.set_fact:
+    home_assistant_config_checksum: "{{ 'home_assistant-http-package-absent' | hash('sha256') }}"
+  no_log: true
+
 # The compose file may carry user-provided environment values, so it stays
 # root-only and the task output is hidden.
 - name: Render the Home Assistant Compose file
@@ -28,17 +33,8 @@
   register: home_assistant_compose_render
   no_log: true
 
-# Home Assistant 2026.12 migrates http: YAML into .storage/http once and
-# ignores it afterwards (repair issue yaml_still_present_after_migration,
-# breaking in 2027.2.0), so the reverse-proxy settings are managed through
-# Home Assistant's HTTP configuration WebSocket API instead
-# (tasks/http_config.yml). Remove any previously rendered package so existing
-# installs stop raising the repair issue. See docs/reverse-proxy.md.
 - name: Remove the reverse-proxy http package
-  ansible.builtin.file:
-    path: "{{ home_assistant_config_dir }}/packages/http.yaml"
-    state: absent
-  notify: Restart home_assistant
+  ansible.builtin.include_tasks: remove_http_package.yml
 
 - name: Stat the Home Assistant Compose file
   ansible.builtin.stat:

@@ -1,0 +1,58 @@
+---
+- name: Test the HTTP configuration wait limit
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    home_assistant_api_token: test-only-token
+    home_assistant_trusted_proxies:
+      - 192.0.2.1
+    home_assistant_readiness_timeout: 15
+    home_assistant_port: 1
+  tasks:
+    - name: Create the test directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: home-assistant-http-wait-
+      register: home_assistant_http_wait_test_dir
+
+    - name: Set the fake CLI path
+      ansible.builtin.set_fact:
+        home_assistant_cli_venv: "{{ home_assistant_http_wait_test_dir.path }}"
+
+    - name: Exercise the HTTP configuration wait
+      block:
+        - name: Create the fake CLI directory
+          ansible.builtin.file:
+            path: "{{ home_assistant_cli_venv }}/bin"
+            state: directory
+            mode: "0755"
+
+        - name: Create a local CLI stand-in
+          ansible.builtin.copy:
+            content: |
+              #!/bin/sh
+              printf '%s\n' '{"success":true,"result":{"stable":{},"pending":null}}'
+            dest: "{{ home_assistant_cli_venv }}/bin/hass-cli"
+            mode: "0755"
+
+        - name: Run HTTP config tasks against a local endpoint
+          block:
+            - name: Include the real HTTP configuration tasks
+              ansible.builtin.include_tasks: ../roles/home_assistant/tasks/http_config.yml
+          rescue:
+            - name: Assert the startup wait used the bounded retry count
+              ansible.builtin.assert:
+                that:
+                  - ansible_failed_task.name == "Wait for Home Assistant to finish starting"
+                  - home_assistant_http_state.attempts == 2
+                  - >-
+                    ((home_assistant_http_state.attempts * 5)
+                    + ((home_assistant_http_state.attempts - 1) * 5)) * 2
+                    + (home_assistant_http_state.attempts * 10)
+                    + ((home_assistant_http_state.attempts - 1) * 5) < 900
+      always:
+        - name: Remove the test directory
+          ansible.builtin.file:
+            path: "{{ home_assistant_http_wait_test_dir.path }}"
+            state: absent

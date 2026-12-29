@@ -1,0 +1,79 @@
+---
+- name: Test legacy HTTP package ownership
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  handlers:
+    - name: Restart home_assistant
+      ansible.builtin.debug:
+        msg: The local package stand-in would restart Home Assistant.
+  tasks:
+    - name: Create the test directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: home-assistant-http-package-
+      register: home_assistant_http_package_test_dir
+
+    - name: Set the test configuration path
+      ansible.builtin.set_fact:
+        home_assistant_config_dir: "{{ home_assistant_http_package_test_dir.path }}"
+
+    - name: Check package cleanup
+      block:
+        - name: Create the package directory
+          ansible.builtin.file:
+            path: "{{ home_assistant_config_dir }}/packages"
+            state: directory
+            mode: "0755"
+
+        - name: Create an unowned package
+          ansible.builtin.copy:
+            content: "http:\n  use_x_forwarded_for: false\n"
+            dest: "{{ home_assistant_config_dir }}/packages/http.yaml"
+            mode: "0644"
+
+        - name: Run the package cleanup task
+          ansible.builtin.include_tasks: ../roles/home_assistant/tasks/remove_http_package.yml
+
+        - name: Check the unowned package remains
+          ansible.builtin.stat:
+            path: "{{ home_assistant_config_dir }}/packages/http.yaml"
+          register: home_assistant_unowned_package
+
+        - name: Assert the unowned package remains
+          ansible.builtin.assert:
+            that:
+              - home_assistant_unowned_package.stat.exists
+
+        - name: Create a package rendered by the role
+          ansible.builtin.copy:
+            content: |
+              # Home Assistant http settings for reverse-proxy deployments, loaded as a
+              # package. configuration.yaml must include the packages directory:
+              #   homeassistant:
+              #     packages: !include_dir_named packages
+              # See docs/reverse-proxy.md.
+              http:
+                use_x_forwarded_for: true
+                trusted_proxies:
+                  - 192.0.2.1/32
+            dest: "{{ home_assistant_config_dir }}/packages/http.yaml"
+            mode: "0644"
+
+        - name: Run the package cleanup task for a role package
+          ansible.builtin.include_tasks: ../roles/home_assistant/tasks/remove_http_package.yml
+
+        - name: Check the role package is removed
+          ansible.builtin.stat:
+            path: "{{ home_assistant_config_dir }}/packages/http.yaml"
+          register: home_assistant_role_package
+
+        - name: Assert the role package is removed
+          ansible.builtin.assert:
+            that:
+              - not home_assistant_role_package.stat.exists
+      always:
+        - name: Remove the test directory
+          ansible.builtin.file:
+            path: "{{ home_assistant_http_package_test_dir.path }}"
+            state: absent

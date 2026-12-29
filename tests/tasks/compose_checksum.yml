@@ -1,0 +1,93 @@
+---
+- name: Calculate the expected service checksum
+  ansible.builtin.set_fact:
+    compose_checksum_expected: >-
+      {{ ('home_assistant-http-package-absent'
+          if config_case.role == 'home_assistant'
+          else (
+            lookup('template', compose_config_template_path)
+            ~ (mosquitto_users_fingerprint_expected if config_case.role == 'mosquitto' else '')
+          )) | hash('sha256') }}
+  vars:
+    compose_config_template_path: >-
+      {{ playbook_dir }}/../roles/{{ config_case.role }}/templates/{{ config_case.config_template }}
+
+- name: Set the checksum variable used by the service template
+  ansible.builtin.set_fact:
+    "{{ config_case.role }}_config_checksum": "{{ compose_checksum_expected }}"
+
+- name: Render the Compose file
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../roles/{{ config_case.role }}/templates/docker-compose.yml.j2"
+    dest: "{{ compose_checksum_test_dir.path }}/{{ config_case.role }}.yml"
+    mode: "0600"
+  no_log: true
+
+- name: Read the rendered Compose checksum
+  ansible.builtin.set_fact:
+    compose_checksum_before: >-
+      {{ (lookup('file', compose_checksum_test_dir.path ~ '/' ~ config_case.role ~ '.yml') | from_yaml)
+         .services[config_case.service].labels['jacobpevans.config-checksum'] }}
+
+- name: Assert the checksum matches the rendered configuration
+  ansible.builtin.assert:
+    that:
+      - compose_checksum_before == compose_checksum_expected
+
+- name: Render the Compose file again
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../roles/{{ config_case.role }}/templates/docker-compose.yml.j2"
+    dest: "{{ compose_checksum_test_dir.path }}/{{ config_case.role }}.yml"
+    mode: "0600"
+  no_log: true
+  register: compose_checksum_second_render
+
+- name: Assert an unchanged service keeps the same Compose file
+  ansible.builtin.assert:
+    that:
+      - not compose_checksum_second_render.changed
+
+- name: Change one managed configuration input
+  ansible.builtin.set_fact:
+    "{{ config_case.change_variable }}": "{{ config_case.change_value }}"
+  when: config_case.change_variable | length > 0
+
+- name: Recalculate the expected service checksum after the change
+  ansible.builtin.set_fact:
+    compose_checksum_expected: >-
+      {{ ('home_assistant-http-package-absent'
+          if config_case.role == 'home_assistant'
+          else (
+            lookup('template', compose_config_template_path)
+            ~ (mosquitto_users_fingerprint_expected if config_case.role == 'mosquitto' else '')
+          )) | hash('sha256') }}
+  vars:
+    compose_config_template_path: >-
+      {{ playbook_dir }}/../roles/{{ config_case.role }}/templates/{{ config_case.config_template }}
+  when: config_case.change_variable | length > 0
+
+- name: Update the service checksum variable after the change
+  ansible.builtin.set_fact:
+    "{{ config_case.role }}_config_checksum": "{{ compose_checksum_expected }}"
+  when: config_case.change_variable | length > 0
+
+- name: Render the Compose file after a configuration change
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../roles/{{ config_case.role }}/templates/docker-compose.yml.j2"
+    dest: "{{ compose_checksum_test_dir.path }}/{{ config_case.role }}.yml"
+    mode: "0600"
+  no_log: true
+  when: config_case.change_variable | length > 0
+
+- name: Read the changed Compose checksum
+  ansible.builtin.set_fact:
+    compose_checksum_after: >-
+      {{ (lookup('file', compose_checksum_test_dir.path ~ '/' ~ config_case.role ~ '.yml') | from_yaml)
+         .services[config_case.service].labels['jacobpevans.config-checksum'] }}
+  when: config_case.change_variable | length > 0
+
+- name: Assert the checksum changes with its configuration
+  ansible.builtin.assert:
+    that:
+      - compose_checksum_after != compose_checksum_before
+  when: config_case.change_variable | length > 0

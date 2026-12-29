@@ -23,8 +23,8 @@ Assistant's HTTP configuration WebSocket API: it stages the config as a
 pending trial, waits for Home Assistant to come back (and optionally for
 `home_assistant_http_check_url` to answer HTTP 200 through the proxy), and
 promotes it. Home Assistant 2026.12 ignores `http:` YAML once migrated to
-storage, so the role removes any rendered `packages/http.yaml` instead of
-writing one; an empty token means the settings are not managed. See
+storage, so the role removes a previously role-rendered `packages/http.yaml`
+instead of writing one; an empty token means the settings are not managed. See
 [docs/reverse-proxy.md](../../docs/reverse-proxy.md).
 
 After deploying, the role probes
