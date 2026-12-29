@@ -2,19 +2,21 @@
 
 Ansible collection that deploys Home Assistant Container with Docker Compose.
 
-## Roles
+## Supported systems
 
-| Role | Purpose |
-| --- | --- |
-| jacobpevans.home_assistant.airconnect | Deploys the AirConnect AirPlay bridge with Docker Compose. |
-| [jacobpevans.home_assistant.bambuddy](roles/bambuddy/README.md) | Deploys Bambuddy, a local Bambu Lab printer manager, with Docker Compose. |
-| jacobpevans.home_assistant.esphome | Deploys ESPHome with Docker Compose. |
-| jacobpevans.home_assistant.home_assistant | Deploys Home Assistant Container with Docker Compose. |
-| jacobpevans.home_assistant.matter_server | Deploys the Matter Server with Docker Compose. |
-| [jacobpevans.home_assistant.mosquitto](roles/mosquitto/README.md) | Deploys Eclipse Mosquitto with Docker Compose. |
-| jacobpevans.home_assistant.music_assistant | Deploys Music Assistant with Docker Compose. |
-| jacobpevans.home_assistant.ring_mqtt | Deploys ring-mqtt, the Ring-to-MQTT bridge, with Docker Compose. |
-| jacobpevans.home_assistant.wyoming | Deploys Wyoming Whisper speech-to-text and Piper text-to-speech with Docker Compose. |
+| Role | Purpose | Systems |
+| --- | --- | --- |
+| [airconnect](roles/airconnect/README.md) | Deploys the AirConnect AirPlay bridge with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [bambuddy](roles/bambuddy/README.md) | Deploys Bambuddy, a local Bambu Lab printer manager, with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [esphome](roles/esphome/README.md) | Deploys ESPHome with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [home_assistant](roles/home_assistant/README.md) | Deploys Home Assistant Container with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [matter_server](roles/matter_server/README.md) | Deploys the Matter Server with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [mosquitto](roles/mosquitto/README.md) | Deploys Eclipse Mosquitto with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [music_assistant](roles/music_assistant/README.md) | Deploys Music Assistant with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [ring_mqtt](roles/ring_mqtt/README.md) | Deploys ring-mqtt, the Ring-to-MQTT bridge, with Docker Compose. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+| [wyoming](roles/wyoming/README.md) | Deploys Wyoming Whisper speech-to-text and Piper text-to-speech. | Debian 12, 13; Ubuntu 22.04, 24.04 |
+
+Systems are those that the role metadata declares or a Molecule scenario runs.
 
 ## Tested with
 
@@ -85,6 +87,6 @@ molecule test -s mosquitto
 - Releases: semantic versioning; changelog in [CHANGELOG.md](CHANGELOG.md)
 - Contributing: [Ansible collection guide](https://docs.ansible.com/projects/ansible/latest/community/collection_contributors/collection_requirements.html)
 
-## Licence
+## License
 
 Apache-2.0

@@ -15,7 +15,6 @@ dependencies:
   community.docker: ">=3.13.0"
 tags:
   - application
-  - ansible
   - home_assistant
   - homeassistant
   - docker
@@ -28,6 +27,9 @@ issues: https://github.com/jpe-ansible/ansible-collection-home-assistant/issues
 build_ignore:
   - "*.tar.gz"
   - .DS_Store
+  - .gitignore
+  - VERSION
+  - requirements*
   - .token-limits.yaml
   - .gitleaksignore
   - .worktrees
