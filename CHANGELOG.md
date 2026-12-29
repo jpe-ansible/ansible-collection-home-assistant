@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.4](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.3...0.6.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **home-assistant:** reconcile managed service configuration ([#50](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/50)) ([412c1e2](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/412c1e26933eb6cebc4a2955b690840e55667f14))
+
 ## [0.6.3](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.2...0.6.3) (2026-12-29)
 
 
