@@ -92,6 +92,7 @@
           - "'persistence_location /mosquitto/data/' in mosquitto_verify_conf_text"
           - "'log_dest stdout' in mosquitto_verify_conf_text"
           - "'tls_version' not in mosquitto_verify_conf_text"
+          - mosquitto_verify_conf_text | hash('sha256') in mosquitto_verify_compose_content.content | b64decode
         fail_msg: "mosquitto.conf is missing the expected settings"
       vars:
         mosquitto_verify_conf_text: >-

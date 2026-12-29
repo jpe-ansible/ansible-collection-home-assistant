@@ -5,6 +5,9 @@ services:
     image: {{ (ring_mqtt_image ~ ':' ~ ring_mqtt_version) | to_json }}
     container_name: {{ ring_mqtt_container_name | to_json }}
     restart: {{ ring_mqtt_restart_policy | to_json }}
+    # A changed configuration changes this label, so the deploy recreates the container.
+    labels:
+      config-checksum: "{{ lookup('ansible.builtin.template', 'config.json.j2') | hash('sha256') }}"
     network_mode: {{ ring_mqtt_network_mode | to_json }}
 {% if ring_mqtt_network_mode != 'host' %}
     ports:

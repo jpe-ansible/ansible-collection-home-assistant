@@ -94,6 +94,7 @@
       ansible.builtin.assert:
         that:
           - "'tsightler/ring-mqtt:' in ring_mqtt_verify_compose_text"
+          - ring_mqtt_verify_config_content.content | b64decode | hash('sha256') in ring_mqtt_verify_compose_text
           - >
             'network_mode: "host"' in ring_mqtt_verify_compose_text
           - >
