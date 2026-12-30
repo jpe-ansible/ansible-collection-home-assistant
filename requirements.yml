@@ -1,7 +1,13 @@
 ---
 collections:
   # Molecule's Docker driver needs it.
-  - name: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
     version: "2.2.2"
-  - name: community.docker
-    version: ">=3.13.0"
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: "5.4.2"
+  # Dependencies of the collections above.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: "1.1.5"
