@@ -60,6 +60,12 @@ argument_specs:
           Address people open Bambuddy at, without a trailing slash. Bambuddy
           builds the OIDC callback URI from it. Empty leaves the value set in
           the UI.
+      bambuddy_history_retention_days:
+        type: int
+        default: 0
+        description: >-
+          Days Bambuddy keeps the sensor history of the AMS and of the
+          printers. 0 leaves the values set in the UI.
       bambuddy_auth_enabled:
         type: bool
         default: true

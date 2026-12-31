@@ -38,7 +38,11 @@ and only added; change or remove one in the Bambuddy UI.
 - The two containers. Bambuddy uses host networking, as upstream ships it, for
   printer discovery and its virtual printer.
 - The slicer settings: `use_slicer_api`, `preferred_slicer` and
-  `orcaslicer_api_url`. Every other setting stays as set in the UI.
+  `orcaslicer_api_url`.
+- The external address, when `bambuddy_external_url` is set.
+- The days Bambuddy keeps its sensor history, when
+  `bambuddy_history_retention_days` is above 0. Every other setting stays as
+  set in the UI.
 - The printers listed in `bambuddy_printers`, added once.
 
 The slicer sidecar has no login, so the role publishes it on loopback

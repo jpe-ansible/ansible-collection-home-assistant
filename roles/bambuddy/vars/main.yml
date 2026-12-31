@@ -9,4 +9,7 @@ bambuddy_owned_settings: >-
       'preferred_slicer': 'orcaslicer',
       'orcaslicer_api_url': 'http://' ~ bambuddy_slicer_bind_address ~ ':' ~ bambuddy_slicer_port}
      if bambuddy_slicer_enabled | bool else {'use_slicer_api': false})
-     | combine({'external_url': bambuddy_external_url} if bambuddy_external_url | length > 0 else {}) }}
+     | combine({'external_url': bambuddy_external_url} if bambuddy_external_url | length > 0 else {})
+     | combine({'ams_history_retention_days': bambuddy_history_retention_days | int,
+                'printer_sensor_history_retention_days': bambuddy_history_retention_days | int}
+               if bambuddy_history_retention_days | int > 0 else {}) }}

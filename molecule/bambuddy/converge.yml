@@ -15,3 +15,4 @@
     bambuddy_admin_password: Molecule-Example-1
     bambuddy_oidc_issuer_url: ""
     bambuddy_external_url: https://bambuddy.example.com
+    bambuddy_history_retention_days: 400
