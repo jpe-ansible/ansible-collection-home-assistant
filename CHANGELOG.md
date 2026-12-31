@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.4...0.7.0) (2026-12-31)
+
+
+### Features
+
+* **bambuddy:** set how long sensor history is kept ([#53](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/53)) ([a2a95ba](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/a2a95bab4807c82cd1afc41b6d71bb9ed8aab281))
+
 ## [0.6.4](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.3...0.6.4) (2026-12-29)
 
 
