@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.7.0...0.8.0) (2026-12-31)
+
+
+### Features
+
+* **bambuddy:** set how long the library trash keeps files ([#55](https://github.com/jpe-ansible/ansible-collection-home-assistant/issues/55)) ([04175dc](https://github.com/jpe-ansible/ansible-collection-home-assistant/commit/04175dc9b72166b2bc1ce4dc5100f6ffc2089b16))
+
 ## [0.7.0](https://github.com/jpe-ansible/ansible-collection-home-assistant/compare/0.6.4...0.7.0) (2026-12-31)
 
 
