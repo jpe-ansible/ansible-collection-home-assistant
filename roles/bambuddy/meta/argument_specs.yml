@@ -66,6 +66,10 @@ argument_specs:
         description: >-
           Days Bambuddy keeps the sensor history of the AMS and of the
           printers. 0 leaves the values set in the UI.
+      bambuddy_trash_retention_days:
+        type: int
+        default: 0
+        description: Days Bambuddy keeps deleted library files in trash; 0 leaves the UI value.
       bambuddy_auth_enabled:
         type: bool
         default: true

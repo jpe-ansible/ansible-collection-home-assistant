@@ -37,6 +37,8 @@ bambuddy_external_url: ""
 # Days Bambuddy keeps the sensor history of the AMS and of the printers. 0 leaves
 # the values set in the UI.
 bambuddy_history_retention_days: 0
+# Deleted library retention days; 0 leaves the value set in the UI.
+bambuddy_trash_retention_days: 0
 
 # --- Authentication ------------------------------------------------------------
 # Authentication is enabled by default. Supply a vault-backed password with
