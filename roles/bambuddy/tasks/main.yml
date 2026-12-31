@@ -18,6 +18,13 @@
   when: bambuddy_auth_enabled | bool
   no_log: true
 
+- name: Require a valid Bambuddy trash retention period
+  ansible.builtin.assert:
+    that:
+      - 0 <= bambuddy_trash_retention_days | int <= 365
+    fail_msg: "bambuddy_trash_retention_days must be between 0 and 365."
+    quiet: true
+
 - name: Require OIDC issuer and client secret together
   ansible.builtin.assert:
     that:
@@ -258,6 +265,45 @@
         (bambuddy_settings_current.content | from_json | dict2items
           | selectattr('key', 'in', bambuddy_owned_settings.keys() | list)
           | items2dict) != bambuddy_owned_settings
+
+    - name: Read Bambuddy library trash settings
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/library/trash/settings"
+        return_content: true
+        follow_redirects: none
+        headers: "{{ bambuddy_api_headers }}"
+      register: bambuddy_trash_settings_current
+      check_mode: false
+      no_log: true
+      when: (bambuddy_trash_retention_days | int) > 0
+
+    # The write replaces all four settings, so a missing one would fall back to its default.
+    - name: Require the complete library trash settings from Bambuddy
+      ansible.builtin.assert:
+        that:
+          - >-
+            ['retention_days', 'auto_purge_enabled', 'auto_purge_days', 'auto_purge_include_never_printed']
+            is subset(bambuddy_trash_settings_current.content | from_json)
+        fail_msg: GET /api/v1/library/trash/settings did not return the four expected settings.
+        quiet: true
+      when: (bambuddy_trash_retention_days | int) > 0
+
+    - name: Apply Bambuddy library trash retention
+      ansible.builtin.uri:
+        url: "{{ bambuddy_url }}/api/v1/library/trash/settings"
+        method: PUT
+        body_format: json
+        body: >-
+          {{ (bambuddy_trash_settings_current.content | from_json)
+             | combine({'retention_days': bambuddy_trash_retention_days | int}) }}
+        status_code: [200, 204]
+        follow_redirects: none
+        headers: "{{ bambuddy_api_headers }}"
+      changed_when: true
+      no_log: true
+      when:
+        - (bambuddy_trash_retention_days | int) > 0
+        - (bambuddy_trash_settings_current.content | from_json).retention_days != (bambuddy_trash_retention_days | int)
 
     - name: List the printers Bambuddy knows
       ansible.builtin.uri:

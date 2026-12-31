@@ -43,6 +43,8 @@ and only added; change or remove one in the Bambuddy UI.
 - The days Bambuddy keeps its sensor history, when
   `bambuddy_history_retention_days` is above 0. Every other setting stays as
   set in the UI.
+- Deleted library retention follows `bambuddy_trash_retention_days` (0 leaves
+  the UI value; other trash settings stay as set).
 - The printers listed in `bambuddy_printers`, added once.
 
 The slicer sidecar has no login, so the role publishes it on loopback

@@ -198,3 +198,23 @@
         fail_msg: "Bambuddy lacks the slicer sidecar, the external address or the history retention"
       vars:
         bambuddy_verify_settings_body: "{{ bambuddy_verify_settings.content | from_json }}"
+
+    - name: Read Bambuddy library trash settings
+      ansible.builtin.uri:
+        url: http://localhost:8000/api/v1/library/trash/settings
+        return_content: true
+        status_code: 200
+        headers:
+          Authorization: "Bearer {{ bambuddy_verify_auth_login.json.access_token }}"
+      timeout: 10
+      register: bambuddy_verify_trash_settings
+      no_log: true
+
+    - name: Assert Bambuddy has the requested library trash retention
+      ansible.builtin.assert:
+        that:
+          - bambuddy_verify_trash_settings_body.retention_days == 200
+          - bambuddy_verify_trash_settings_body.auto_purge_enabled is false
+        fail_msg: "Bambuddy library trash retention or auto-purge setting differs"
+      vars:
+        bambuddy_verify_trash_settings_body: "{{ bambuddy_verify_trash_settings.content | from_json }}"
