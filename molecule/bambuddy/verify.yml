@@ -193,6 +193,8 @@
           - bambuddy_verify_settings_body.preferred_slicer == 'orcaslicer'
           - bambuddy_verify_settings_body.orcaslicer_api_url == 'http://' ~ bambuddy_slicer_bind_address ~ ':3003'
           - bambuddy_verify_settings_body.external_url == 'https://bambuddy.example.com'
-        fail_msg: "Bambuddy lacks the slicer sidecar or the external address"
+          - bambuddy_verify_settings_body.ams_history_retention_days == 400
+          - bambuddy_verify_settings_body.printer_sensor_history_retention_days == 400
+        fail_msg: "Bambuddy lacks the slicer sidecar, the external address or the history retention"
       vars:
         bambuddy_verify_settings_body: "{{ bambuddy_verify_settings.content | from_json }}"
